@@ -1,10 +1,10 @@
 """
 main.py
-    Fichier qui contient le code du jeu 2048
-    Auteur : Ahhj93
+    Main file of the 2048 game.
+    Author: Ahhj93
 """
 
-# Importation des bibliothèques
+# Import libraries
 import tkinter
 import tkinter.messagebox
 import copy
@@ -15,691 +15,633 @@ import sys
 import pygame
 from PIL import Image, ImageTk
 
-# Importation des modules du jeu
-import mouvement
-from chemins import AUDIO, ICONE, RECORD
-from autres_fonctions import (
-    GRIS1,
-    GRIS2,
-    GRIS3,
-    GRIS4,
-    BLEU3,
-    ROUGE,
-    BLANC,
-    enter_bouton_fermer,
-    leave_bouton_fermer,
-    tuile_aleatoire,
-    enter_bouton_minimiser,
-    leave_bouton_minimiser,
-    afficher_image,
+# Import game modules
+import moves
+from paths import AUDIO, ICON, HIGH_SCORE_FILE
+from helpers import (
+    GRAY1,
+    GRAY2,
+    GRAY3,
+    GRAY4,
+    BLUE3,
+    RED,
+    WHITE,
+    enter_close_button,
+    leave_close_button,
+    random_tile,
+    enter_minimize_button,
+    leave_minimize_button,
+    load_tile_image,
 )
-from taille_fenetre import taille_fenetre
+from window_size import choose_tile_size
 
-# Start- Discord RPC
+# Start - Discord RPC
 try:
     from pypresence import Presence, baseclient
     from pypresence.exceptions import PyPresenceException
 
-    def trouver_discord(pipe=None):
+    def find_discord(pipe=None):
         """
-        trouver_discord(pipe)
-            Renvoie le chemin du canal de Discord sous Windows, ou None
-            pypresence le vérifie avec os.path.exists(), qui peut renvoyer
-            False alors que le canal existe
+        Return the path of the Discord pipe on Windows, or None.
+
+        pypresence checks it with os.path.exists(), which can return False
+        even though the pipe exists.
         """
-        prefixe = f"discord-ipc-{'' if pipe is None else pipe}"
-        for canal in os.scandir("\\\\.\\pipe\\"):
-            if canal.name.startswith(prefixe):
-                return canal.path
+        prefix = f"discord-ipc-{'' if pipe is None else pipe}"
+        for entry in os.scandir("\\\\.\\pipe\\"):
+            if entry.name.startswith(prefix):
+                return entry.path
         return None
 
     if sys.platform == "win32":
-        baseclient.get_ipc_path = trouver_discord
+        baseclient.get_ipc_path = find_discord
 
     CLIENT_ID = "1111927811419164682"
     RPC = Presence(CLIENT_ID)
     try:
         RPC.connect()
         RPC_MODULE = True
-    except (PyPresenceException, OSError) as erreur:
+    except (PyPresenceException, OSError) as error:
         RPC_MODULE = False
-        print(f"Discord RPC désactivé : {erreur}")
+        print(f"Discord RPC disabled: {error}")
 except ModuleNotFoundError:
     RPC_MODULE = False
     print("Module pypresence not found so the Discord RPC is not working")
-# End- Discord RPC
+# End - Discord RPC
 
-# Initialisation des variables
-TableauJeu = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-Case = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-Img = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-NB_DEPLACEMENT = 0
-PERDU = False
-GAGNER = False
-JOUER = True
+# Initialize variables
+board = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+tile_labels = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+tile_images = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+MOVE_COUNT = 0
+LOST = False
+WON = False
+PLAYING = True
 
 X: int | None = None
 Y: int | None = None
 
 
-def reinitialiser_score():
+def reset_high_score():
+    """Reset the high score."""
+    high_score_file = open(
+        HIGH_SCORE_FILE, "w", encoding="utf-8"
+    )  # Open record.txt for writing
+    high_score_file.write("0")  # Write 0 to the file
+    high_score_file.close()  # Close the file
+    update_display()
+
+
+def window_focus_in(_event):
+    """Update the window colors when it gains focus."""
+
+    title_bar.configure(bg=GRAY3)
+    title_label.configure(bg=GRAY3, fg=WHITE)
+    window_buttons_frame.configure(bg=GRAY3)
+    close_button.configure(bg=GRAY3, fg=WHITE)
+    minimize_button.configure(bg=GRAY3, fg=WHITE)
+    icon_label.configure(bg=GRAY3)
+    menu.configure(bg=GRAY3, fg=WHITE)
+    dropdown_menu.configure(bg=GRAY3, fg=WHITE)
+    window.configure(bg=GRAY2)
+    high_score_label.configure(bg=GRAY2, fg=WHITE)
+    move_count_label.configure(bg=GRAY2, fg=WHITE)
+    score_label.configure(bg=GRAY2, fg=WHITE)
+    timer_label.configure(bg=GRAY2, fg=WHITE)
+    for row in range(4):
+        for col in range(4):
+            tile_labels[row][col].configure(bg=GRAY2)  # type: ignore
+
+
+def window_focus_out(_event):
+    """Update the window colors when it loses focus."""
+
+    title_bar.configure(bg=GRAY4)
+    title_label.configure(bg=GRAY4, fg=GRAY1)
+    window_buttons_frame.configure(bg=GRAY4)
+    close_button.configure(bg=GRAY4, fg=GRAY1)
+    minimize_button.configure(bg=GRAY4, fg=GRAY1)
+    icon_label.configure(bg=GRAY4)
+    menu.configure(bg=GRAY4, fg=GRAY1)
+    dropdown_menu.configure(bg=GRAY4, fg=GRAY1)
+    window.configure(bg=GRAY3)
+    high_score_label.configure(bg=GRAY3, fg=GRAY1)
+    move_count_label.configure(bg=GRAY3, fg=GRAY1)
+    score_label.configure(bg=GRAY3, fg=GRAY1)
+    timer_label.configure(bg=GRAY3, fg=GRAY1)
+    for row in range(4):
+        for col in range(4):
+            tile_labels[row][col].configure(bg=GRAY3)  # type: ignore
+
+
+def update_timer(elapsed_seconds: int, timer_text: tkinter.StringVar):
     """
-    reinitialiser_score()
-        Reinitialiser le record
-    """
-    fichier_ecrire = open(
-        RECORD, "w", encoding="utf-8"
-    )  # On ouvre le fichier record.txt en écriture
-    fichier_ecrire.write("0")  # On écrit 0 dans le fichier
-    fichier_ecrire.close()  # On ferme le fichier
-    afficher_jeu()
+    Update the timer label and the Discord status every second.
 
-
-def fenetre_focus_in(_event):
-    """
-    fenetre_focus_in(_event)
-        Fonction qui permet de mettre à jour la couleur de la fenêtre lorsqu'on a le focus sur la
-        fênetre
-    """
-
-    barreTitre.configure(bg=GRIS3)
-    titre.configure(bg=GRIS3, fg=BLANC)
-    boutonFermerMinimiserFrame.configure(bg=GRIS3)
-    boutonFermer.configure(bg=GRIS3, fg=BLANC)
-    boutonMinimiser.configure(bg=GRIS3, fg=BLANC)
-    label.configure(bg=GRIS3)
-    menu.configure(bg=GRIS3, fg=BLANC)
-    menuDeroulant.configure(bg=GRIS3, fg=BLANC)
-    fenetre.configure(bg=GRIS2)
-    recordLabel.configure(bg=GRIS2, fg=BLANC)
-    nbDeplacementLabel.configure(bg=GRIS2, fg=BLANC)
-    sommeTableauLabel.configure(bg=GRIS2, fg=BLANC)
-    timer_label.configure(bg=GRIS2, fg=BLANC)
-    for case_y in range(4):
-        for case_x in range(4):
-            Case[case_y][case_x].configure(bg=GRIS2)  # type: ignore
-
-
-def fenetre_focus_out(_event):
-    """
-    fenetre_focus_out(_event)
-        Fonction qui permet de mettre à jour la couleur de la fenêtre lorsqu'on n'a plus le focus
-        sur la fênetre
-    """
-
-    barreTitre.configure(bg=GRIS4)
-    titre.configure(bg=GRIS4, fg=GRIS1)
-    boutonFermerMinimiserFrame.configure(bg=GRIS4)
-    boutonFermer.configure(bg=GRIS4, fg=GRIS1)
-    boutonMinimiser.configure(bg=GRIS4, fg=GRIS1)
-    label.configure(bg=GRIS4)
-    menu.configure(bg=GRIS4, fg=GRIS1)
-    menuDeroulant.configure(bg=GRIS4, fg=GRIS1)
-    fenetre.configure(bg=GRIS3)
-    recordLabel.configure(bg=GRIS3, fg=GRIS1)
-    nbDeplacementLabel.configure(bg=GRIS3, fg=GRIS1)
-    sommeTableauLabel.configure(bg=GRIS3, fg=GRIS1)
-    timer_label.configure(bg=GRIS3, fg=GRIS1)
-    for case_y in range(4):
-        for case_x in range(4):
-            Case[case_y][case_x].configure(bg=GRIS3)  # type: ignore
-
-
-def fonction_timer(temps_seconde: int, timer_text: tkinter.StringVar):
-    """
-    fonction_timer(temps_seconde, temps_text)
-        Fonction qui permet de mettre à jour le label timerLabel
-    Entrée :
-        temps_seconde : temps en seconde
-        timer_text : label qui contient le temps
+    elapsed_seconds: elapsed time in seconds
+    timer_text: variable shown in the timer label
     """
     global RPC_MODULE  # pylint: disable=global-statement
 
-    minute = f"0{temps_seconde//60}"[-2:]  # On récupère les minutes
-    seconde = f"0{temps_seconde%60}"[-2:]  # On récupère les secondes
-    timer_text.set(f"  Timer : {minute}:{seconde}")  # On met à jour le label
-    temps_seconde = round(time.time() - TEMPS_DEBUT)  # On met à jour le temps
+    minutes = f"0{elapsed_seconds//60}"[-2:]  # Get the minutes
+    seconds = f"0{elapsed_seconds%60}"[-2:]  # Get the seconds
+    timer_text.set(f"  Timer : {minutes}:{seconds}")  # Update the label
+    elapsed_seconds = round(time.time() - START_TIME)  # Update the elapsed time
 
     if RPC_MODULE:
-        somme_tableau = (
-            sum(TableauJeu[0])
-            + sum(TableauJeu[1])
-            + sum(TableauJeu[2])
-            + sum(TableauJeu[3])
+        score = (
+            sum(board[0])
+            + sum(board[1])
+            + sum(board[2])
+            + sum(board[3])
         )
-        plus_grand_nombre = max(
-            *TableauJeu[0], *TableauJeu[1], *TableauJeu[2], *TableauJeu[3]
+        largest_tile = max(
+            *board[0], *board[1], *board[2], *board[3]
         )
         try:
             RPC.update(
                 details="Un jeu de puzzle numérique addictif",
-                state="Score : " + str(somme_tableau),
-                start=TEMPS_DEBUT,
+                state="Score : " + str(score),
+                start=START_TIME,
                 large_image="logo",
                 large_text="Python-2048",
-                small_image=str(plus_grand_nombre),
-                small_text="Plus grand nombre : " + str(plus_grand_nombre),
+                small_image=str(largest_tile),
+                small_text="Plus grand nombre : " + str(largest_tile),
                 buttons=[
                     {"label": "GitHub", "url": "https://github.com/Ryse93/Python-2048"}
                 ],
             )
-        except (PyPresenceException, OSError) as erreur:
-            # Discord a été fermé : on continue la partie sans lui
+        except (PyPresenceException, OSError) as error:
+            # Discord was closed: keep playing without it
             RPC_MODULE = False
-            print(f"Discord RPC désactivé : {erreur}")
+            print(f"Discord RPC disabled: {error}")
 
-    # On rappelle la fonction fonction_timer() après 1 seconde
-    fenetre.after(1000, lambda: [fonction_timer(temps_seconde, timer_text)])
+    # Call update_timer() again after 1 second
+    window.after(1000, lambda: [update_timer(elapsed_seconds, timer_text)])
 
 
 def focus(_event):
-    """
-    focus(_event)
-        Fonction qui permet de récupérer le focus de la fenêtre
-    """
+    """Bring the window to the front and give it the focused colors."""
 
-    fenetre.focus_get()  # On récupère le focus de la fenêtre
-    fenetre.lift()  # On remonte la fenêtre
-    fenetre_focus_in(None)
+    window.focus_get()  # Get the window focus
+    window.lift()  # Raise the window
+    window_focus_in(None)
 
 
-def minimiser(_event):
-    """
-    minimiser(_event)
-        Minimiser la fenêtre
-    """
+def minimize(_event):
+    """Minimize the window."""
 
-    fenetre.withdraw()
+    window.withdraw()
 
 
-def agrandir(_event):
-    """
-    agrandir(_event)
-        Agrandir la fenêtre
-    """
+def restore(_event):
+    """Restore the window."""
 
-    fenetre.deiconify()
+    window.deiconify()
 
 
 def sigint_handler(_signal, _frame):
-    """
-    sigint_handler(_signal, _frame)
-        Fonction qui permet de fermer la fenetre sans erreur lors du KeyboardInterrupt
-    """
+    """Close the window without an error on KeyboardInterrupt."""
 
-    fenetre.destroy()  # Fermer la fenêtre
-    pygame.mixer.quit()  # Fermer pygame
-    sys.exit()  # Quitter le programme
+    window.destroy()  # Close the window
+    pygame.mixer.quit()  # Close pygame
+    sys.exit()  # Exit the program
 
 
-def bouger_fenetre_commence(event):
-    """
-    bouger_fenetre_commence(event)
-        Fonction qui permet de récupérer la position de la souris au début du déplacement
-    Entrée :
-        event : événement
-    """
-    global X, Y  # pylint: disable=global-statement # On récupère les variables x et y
-    X = event.x  # On récupère la position de la souris en x
-    Y = event.y  # On récupère la position de la souris en y
+def start_moving_window(event):
+    """Store the mouse position at the start of a drag."""
+    global X, Y  # pylint: disable=global-statement # Get the x and y variables
+    X = event.x  # Get the mouse x position
+    Y = event.y  # Get the mouse y position
 
 
-def bouger_fenetre_arrete(_event):
-    """
-    bouger_fenetre_arrete(_event)
-        Fonction qui permet de réinitialiser les variables x et y
-    """
-    global X, Y  # pylint: disable=global-statement # On récupère les variables x et y
-    X = None  # On réinitialise x
-    Y = None  # On réinitialise y
+def stop_moving_window(_event):
+    """Clear the stored mouse position at the end of a drag."""
+    global X, Y  # pylint: disable=global-statement # Get the x and y variables
+    X = None  # Reset x
+    Y = None  # Reset y
 
 
-def bouger_fenetre(event):
-    """
-    bouger_fenetre(event)
-        Fonction qui permet de bouger la fenêtre
-    Entrée :
-        event : événement
-    Sortie :
-        Bouge la fenêtre
-    """
+def move_window(event):
+    """Move the window with the mouse."""
 
     delta_x = (
         event.x - X
-    )  # On calcule la différence entre la position de la souris et la position de la souris au début du déplacement
+    )  # Distance from the mouse position at the start of the drag
     delta_y = (
         event.y - Y
-    )  # On calcule la différence entre la position de la souris et la position de la souris au début du déplacement
-    a_x = (
-        fenetre.winfo_x() + delta_x
-    )  # On calcule la nouvelle position de la fenêtre en fonction de la différence entre la position de la souris et la position de la souris au début du déplacement
-    a_y = (
-        fenetre.winfo_y() + delta_y
-    )  # On calcule la nouvelle position de la fenêtre en fonction de la différence entre la position de la souris et la position de la souris au début du déplacement
-    fenetre.geometry(f"+{a_x}+{a_y}")  # On déplace la fenêtre
+    )  # Distance from the mouse position at the start of the drag
+    new_x = (
+        window.winfo_x() + delta_x
+    )  # New window position, based on that distance
+    new_y = (
+        window.winfo_y() + delta_y
+    )  # New window position, based on that distance
+    window.geometry(f"+{new_x}+{new_y}")  # Move the window
 
 
-def quitter():
-    """
-    quitter()
-        Fermer tkinter et pygame
-    """
+def quit_game():
+    """Ask for confirmation, then close Tkinter and pygame."""
 
-    # Demande de confirmation
+    # Ask for confirmation
     if tkinter.messagebox.askyesno(
         "Quitter 2048", "Voulez-vous vraiment quitter ?", icon="question"
     ):
-        fenetre.destroy()  # Fermer la fenêtre
-        pygame.mixer.quit()  # Fermeture de pygame
-        sys.exit()  # Quitter le programme
+        window.destroy()  # Close the window
+        pygame.mixer.quit()  # Close pygame
+        sys.exit()  # Exit the program
 
 
-def son():
-    """
-    son()
-        Initialise ou éteint pygame.mixer en fonction de la variable parametreSon
-    """
+def toggle_sound():
+    """Start or stop pygame.mixer depending on sound_enabled."""
 
-    # Si parametreSon est à True
-    if parametreSon.get():
-        pygame.mixer.init()  # Initialisation de pygame.mixer
-    else:  # Sinon
-        pygame.mixer.quit()  # Arrêt de pygame.mixer
+    # If sound_enabled is True
+    if sound_enabled.get():
+        pygame.mixer.init()  # Initialize pygame.mixer
+    else:  # Otherwise
+        pygame.mixer.quit()  # Stop pygame.mixer
 
 
-def jouer_son(fichier_son: str):
-    """
-    jouer_son(son : string)
-        Jouer le son donné (nom du fichier dans assets/audio)
-    """
+def play_sound(sound_file: str):
+    """Play the given sound (file name in assets/audio)."""
 
-    # Si parametreSon est à True
-    if parametreSon.get():
-        pygame.mixer.music.load(AUDIO / fichier_son)  # Chargement du son
-        pygame.mixer.music.play(loops=0)  # Jouer le son
+    # If sound_enabled is True
+    if sound_enabled.get():
+        pygame.mixer.music.load(AUDIO / sound_file)  # Load the sound
+        pygame.mixer.music.play(loops=0)  # Play the sound
 
 
-def afficher_jeu():
-    """
-    afficher_jeu()
-    Sortie :
-        Affiche le tableau avec 4 lignes et forme la fenêtre
-    """
+def update_display():
+    """Update the tiles, the move count, the score and the high score."""
 
-    for case_y in range(4):
-        # Création des images
-        for case_x in range(4):
-            Img[case_y][case_x] = afficher_image(TableauJeu[case_y][case_x], taille)  # type: ignore # Création des images
-            Case[case_y][case_x].configure(image=Img[case_y][case_x])  # type: ignore
-            Case[case_y][case_x].image = Img[case_y][case_x]  # type: ignore
+    for row in range(4):
+        # Create the images
+        for col in range(4):
+            tile_images[row][col] = load_tile_image(board[row][col], tile_size)  # type: ignore # Create the images
+            tile_labels[row][col].configure(image=tile_images[row][col])  # type: ignore
+            tile_labels[row][col].image = tile_images[row][col]  # type: ignore
 
-    # Afficher le nombre de déplacement
-    nbDeplacementVar.set(f"  Nombre de déplacement : {NB_DEPLACEMENT}")
+    # Show the number of moves
+    move_count_var.set(f"  Nombre de déplacement : {MOVE_COUNT}")
 
-    # Afficher le score (somme du tableau)
-    somme_tableau = (
-        sum(TableauJeu[0])
-        + sum(TableauJeu[1])
-        + sum(TableauJeu[2])
-        + sum(TableauJeu[3])
+    # Show the score (sum of the board)
+    score = (
+        sum(board[0])
+        + sum(board[1])
+        + sum(board[2])
+        + sum(board[3])
     )
-    sommeTableauVar.set(f"  Score : {somme_tableau}")
+    score_var.set(f"  Score : {score}")
 
-    # Afficher le record
+    # Show the high score
     try:
-        with open(RECORD, "r", encoding="utf-8") as fichier_lire:
-            record = int(fichier_lire.read())
-    except FileNotFoundError:  # Première partie : pas encore de record
-        record = 0
-    if somme_tableau > record:
-        fichier_ecrire = open(RECORD, "w", encoding="utf-8")
-        fichier_ecrire.write(str(somme_tableau))
-        fichier_ecrire.close()
-        record = somme_tableau
-    recordVar.set(f"  Record score : {record}")
+        with open(HIGH_SCORE_FILE, "r", encoding="utf-8") as file:
+            high_score = int(file.read())
+    except FileNotFoundError:  # First game: no high score yet
+        high_score = 0
+    if score > high_score:
+        high_score_file = open(HIGH_SCORE_FILE, "w", encoding="utf-8")
+        high_score_file.write(str(score))
+        high_score_file.close()
+        high_score = score
+    high_score_var.set(f"  Record score : {high_score}")
 
 
-def recommencer():
-    """
-    recommencer():
-        Recommencer le jeu
-    """
+def restart():
+    """Restart the game."""
 
-    # Variables globales
-    global NB_DEPLACEMENT  # pylint: disable=global-statement
-    global PERDU  # pylint: disable=global-statement
-    global TEMPS_DEBUT  # pylint: disable=global-statement
+    # Global variables
+    global MOVE_COUNT  # pylint: disable=global-statement
+    global LOST  # pylint: disable=global-statement
+    global START_TIME  # pylint: disable=global-statement
 
-    # Remettre à zéro le tableau
-    for ligne in range(4):
-        TableauJeu[ligne] = [0, 0, 0, 0]
+    # Reset the board
+    for row in range(4):
+        board[row] = [0, 0, 0, 0]
 
-    # Remettre à zéro le nombre de déplacement
-    NB_DEPLACEMENT = 0
-    # Remettre à zéro la variable perdu
-    PERDU = False
-    # Remettre à zéro le temps de départ
-    TEMPS_DEBUT = int(time.time())
+    # Reset the number of moves
+    MOVE_COUNT = 0
+    # Reset the lost flag
+    LOST = False
+    # Reset the start time
+    START_TIME = int(time.time())
 
-    # Boucle pour mettre deux cases de 2 dans le tableau
-    case_debut = 0
-    while case_debut < 2:
-        random_x, random_y = tuile_aleatoire()
-        if TableauJeu[random_y][random_x] == 0:
-            TableauJeu[random_y][random_x] = 2
-            case_debut += 1
+    # Place two 2 tiles on the board
+    start_tiles = 0
+    while start_tiles < 2:
+        random_x, random_y = random_tile()
+        if board[random_y][random_x] == 0:
+            board[random_y][random_x] = 2
+            start_tiles += 1
 
-    # Afficher le jeu
-    afficher_jeu()
+    # Show the game
+    update_display()
 
 
-def appuyer(event):
-    """
-    appuyer(event)
-        Fonction utilisée en jeu
-    """
+def on_key_release(event):
+    """Handle a key release: move the tiles, then check for a win or a loss."""
 
-    # Variables globales
-    global PERDU  # pylint: disable=global-statement
-    global GAGNER  # pylint: disable=global-statement
-    global NB_DEPLACEMENT  # pylint: disable=global-statement
-    global JOUER  # pylint: disable=global-statement
+    # Global variables
+    global LOST  # pylint: disable=global-statement
+    global WON  # pylint: disable=global-statement
+    global MOVE_COUNT  # pylint: disable=global-statement
+    global PLAYING  # pylint: disable=global-statement
 
-    # Variables locales
-    case_vide = False
-    deplacement = False
-    deplacement_possible = False
-    deplacement_fait = False
+    # Local variables
+    has_empty_tile = False
+    tile_added = False
+    can_move = False
+    move_done = False
 
-    # Test si case vide donc déplacement possible
-    for case_y in range(0, 4):
-        for case_x in range(0, 4):
-            if TableauJeu[case_y][case_x] == 0:
-                case_vide = True
-                deplacement_possible = True
+    # An empty tile means a move is possible
+    for row in range(0, 4):
+        for col in range(0, 4):
+            if board[row][col] == 0:
+                has_empty_tile = True
+                can_move = True
 
-    # Test si seulement déplacement possible
-    tableau_jeu_temp_gauche = copy.deepcopy(TableauJeu)
-    deplacement_gauche, fusion_gauche = mouvement.gauche(tableau_jeu_temp_gauche)
+    # Try each direction on a copy of the board
+    board_left = copy.deepcopy(board)
+    moved_left, merged_left = moves.left(board_left)
 
-    tableau_jeu_temp_haut = copy.deepcopy(TableauJeu)
-    deplacement_haut, fusion_haut = mouvement.haut(tableau_jeu_temp_haut)
+    board_up = copy.deepcopy(board)
+    moved_up, merged_up = moves.up(board_up)
 
-    tableau_jeu_temp_droite = copy.deepcopy(TableauJeu)
-    deplacement_droite, fusion_droite = mouvement.droite(tableau_jeu_temp_droite)
+    board_right = copy.deepcopy(board)
+    moved_right, merged_right = moves.right(board_right)
 
-    tableau_jeu_temp_bas = copy.deepcopy(TableauJeu)
-    deplacement_bas, fusion_bas = mouvement.bas(tableau_jeu_temp_bas)
+    board_down = copy.deepcopy(board)
+    moved_down, merged_down = moves.down(board_down)
 
     if (
-        deplacement_gauche
-        or deplacement_haut
-        or deplacement_droite
-        or deplacement_bas
-        or fusion_gauche
-        or fusion_haut
-        or fusion_droite
-        or fusion_bas
+        moved_left
+        or moved_up
+        or moved_right
+        or moved_down
+        or merged_left
+        or merged_up
+        or merged_right
+        or merged_down
     ):
-        deplacement_possible = True
+        can_move = True
 
-    # Si déplacement impossible, perdu
-    if not deplacement_possible and not PERDU and JOUER:
-        PERDU = True
-        jouer_son("perdu.mp3")
-        JOUER = False
+    # No possible move: the game is lost
+    if not can_move and not LOST and PLAYING:
+        LOST = True
+        play_sound("lose.mp3")
+        PLAYING = False
         if tkinter.messagebox.showinfo(
             "Perdu",
-            f"Vous avez perdu !\n{nbDeplacementVar.get()}\n{sommeTableauVar.get()}\n{timer.get()}",
+            f"Vous avez perdu !\n{move_count_var.get()}\n{score_var.get()}\n{timer.get()}",
             icon="info",
         ):
-            recommencer()
-            JOUER = True
+            restart()
+            PLAYING = True
 
-    elif deplacement_possible and JOUER:
-        # Récupérer keycode de la touche appuyée
+    elif can_move and PLAYING:
+        # Get the key code of the pressed key
         keycode = event.keycode
 
-        # 37 Flèche gauche
+        # 37 Left arrow
         # 81 Q
-        # 100 Pavé numérique gauche
+        # 100 Numeric keypad left
         if (
             (keycode == 37 or keycode == 81 or keycode == 100)
-            and (deplacement_gauche or fusion_gauche)
-            and TableauJeu != tableau_jeu_temp_gauche
+            and (moved_left or merged_left)
+            and board != board_left
         ):
-            mouvement.gauche(TableauJeu)
-            deplacement_fait = True
+            moves.left(board)
+            move_done = True
 
-            if fusion_gauche:
-                jouer_son("fusion.mp3")  # Jouer le son de la fusion
+            if merged_left:
+                play_sound("merge.mp3")  # Play the merge sound
             else:
-                # Jouer le son du déplacement
-                jouer_son("deplacement.mp3")
+                # Play the move sound
+                play_sound("move.mp3")
 
-        # 38 Flèche haut
+        # 38 Up arrow
         # 90 Z
-        # 104 Pavé numérique haut
+        # 104 Numeric keypad up
         elif (
             (keycode == 38 or keycode == 90 or keycode == 104)
-            and (deplacement_haut or fusion_haut)
-            and TableauJeu != tableau_jeu_temp_haut
+            and (moved_up or merged_up)
+            and board != board_up
         ):
-            mouvement.haut(TableauJeu)
-            deplacement_fait = True
+            moves.up(board)
+            move_done = True
 
-            if fusion_haut:
-                jouer_son("fusion.mp3")  # Jouer le son de la fusion
+            if merged_up:
+                play_sound("merge.mp3")  # Play the merge sound
             else:
-                # Jouer le son du déplacement
-                jouer_son("deplacement.mp3")
+                # Play the move sound
+                play_sound("move.mp3")
 
-        # 39 Flèche droite
+        # 39 Right arrow
         # 68 D
-        # 102 Pavé numérique droite
+        # 102 Numeric keypad right
         elif (
             (keycode == 39 or keycode == 68 or keycode == 102)
-            and (deplacement_droite or fusion_droite)
-            and TableauJeu != tableau_jeu_temp_droite
+            and (moved_right or merged_right)
+            and board != board_right
         ):
-            mouvement.droite(TableauJeu)
-            deplacement_fait = True
+            moves.right(board)
+            move_done = True
 
-            if fusion_droite:
-                jouer_son("fusion.mp3")  # Jouer le son de la fusion
+            if merged_right:
+                play_sound("merge.mp3")  # Play the merge sound
             else:
-                # Jouer le son du déplacement
-                jouer_son("deplacement.mp3")
+                # Play the move sound
+                play_sound("move.mp3")
 
-        # 40 Flèche bas
+        # 40 Down arrow
         # 83 S
-        # 98 Pavé numérique bas
+        # 98 Numeric keypad down
         elif (
             (keycode == 40 or keycode == 83 or keycode == 98)
-            and (deplacement_bas or fusion_bas)
-            and TableauJeu != tableau_jeu_temp_bas
+            and (moved_down or merged_down)
+            and board != board_down
         ):
-            mouvement.bas(TableauJeu)
-            deplacement_fait = True
+            moves.down(board)
+            move_done = True
 
-            if fusion_bas:
-                jouer_son("fusion.mp3")  # Jouer le son de la fusion
+            if merged_down:
+                play_sound("merge.mp3")  # Play the merge sound
             else:
-                # Jouer le son du déplacement
-                jouer_son("deplacement.mp3")
+                # Play the move sound
+                play_sound("move.mp3")
 
-    if case_vide and deplacement_fait:
-        # Faire apparaître une nouvelle case de 2
-        while not deplacement:
-            random_x, random_y = tuile_aleatoire()
-            if TableauJeu[random_y][random_x] == 0:
-                TableauJeu[random_y][random_x] = 2
-                deplacement = True
+    if has_empty_tile and move_done:
+        # Add a new 2 tile
+        while not tile_added:
+            random_x, random_y = random_tile()
+            if board[random_y][random_x] == 0:
+                board[random_y][random_x] = 2
+                tile_added = True
 
-        # Ajouter 1 au compteur d'étape
-        NB_DEPLACEMENT += 1
+        # Add 1 to the move counter
+        MOVE_COUNT += 1
 
-    # Valeur du tableau "TableauJeu" dans la fenêtre
-    afficher_jeu()
+    # Show the board values in the window
+    update_display()
 
-    # Test si 2048 est atteint
-    for ligne in range(4):
-        if 2048 in TableauJeu[ligne] and not GAGNER and JOUER:
-            JOUER = False
-            GAGNER = True
-            # Son lorsque gagné
-            jouer_son("gagner.mp3")
-            # Message de victoire
+    # Check if 2048 is reached
+    for row in range(4):
+        if 2048 in board[row] and not WON and PLAYING:
+            PLAYING = False
+            WON = True
+            # Winning sound
+            play_sound("win.mp3")
+            # Victory message
             tkinter.messagebox.showinfo(
                 "Gagné",
-                f"Vous avez gagné !\n{nbDeplacementVar.get()} \
-                \n{sommeTableauVar.get()} \
+                f"Vous avez gagné !\n{move_count_var.get()} \
+                \n{score_var.get()} \
                 \n{timer.get()}",
                 icon="info",
             )
-            # Demande à l'utilisateur si recommencer
+            # Ask the player whether to continue
             if not tkinter.messagebox.askyesno(
                 "Continuer", "Voulez-vous continuez ?", icon="question"
             ):
-                recommencer()
-                JOUER = True
+                restart()
+                PLAYING = True
             else:
-                JOUER = True
+                PLAYING = True
 
 
 # Main
-# Boucle pour mettre deux cases de 2 dans le tableau
-CASE_DEBUT = 0
-while CASE_DEBUT < 2:
-    RANDOM_X, RANDOM_Y = tuile_aleatoire()
-    if TableauJeu[RANDOM_Y][RANDOM_X] == 0:
-        TableauJeu[RANDOM_Y][RANDOM_X] = 2
-        CASE_DEBUT += 1
+# Place two 2 tiles on the board
+START_TILES = 0
+while START_TILES < 2:
+    RANDOM_X, RANDOM_Y = random_tile()
+    if board[RANDOM_Y][RANDOM_X] == 0:
+        board[RANDOM_Y][RANDOM_X] = 2
+        START_TILES += 1
 
-# Lancer la fonction TailleFenêtre pour avoir la taille de la fenêtre qu'on demande à l'utilisateur
-taille = taille_fenetre()
+# Ask the player for the window size
+tile_size = choose_tile_size()
 
-# Lancer la fenêtre Tkinter
+# Create the Tkinter window
 root = tkinter.Tk()
 root.attributes("-alpha", 0.0)
-root.bind("<Unmap>", minimiser)
-root.bind("<Map>", agrandir)
-fenetre = tkinter.Toplevel(root)
+root.bind("<Unmap>", minimize)
+root.bind("<Map>", restore)
+window = tkinter.Toplevel(root)
 
-root.iconbitmap(str(ICONE))  # Îcone de la fenêtre
-root.title("2048")  # Nom de la fenêtre
+root.iconbitmap(str(ICON))  # Window icon
+root.title("2048")  # Window title
 
-# Paramètre de la fenêtre
-fenetre.iconbitmap(str(ICONE))  # Îcone de la fenêtre
-fenetre.title("2048")  # Nom de la fenêtre
-fenetre.resizable(False, False)  # Non redimensionnement de la fenêtre
-fenetre.geometry("+0+0")  # Position de la fenêtre
+# Window settings
+window.iconbitmap(str(ICON))  # Window icon
+window.title("2048")  # Window title
+window.resizable(False, False)  # Prevent resizing
+window.geometry("+0+0")  # Window position
 
-# Enlever barre windows
-fenetre.overrideredirect(True)
-# fenetre.attributes("-topmost", True) # Fenêtre au premier plan
+# Remove the Windows title bar
+window.overrideredirect(True)
+# window.attributes("-topmost", True) # Keep the window on top
 
-# Barre titre pour changer la barre windows originale
-barreTitre = tkinter.Frame(fenetre, bg=GRIS3, borderwidth=1)
-barreTitre.grid(row=0, columnspan=4, sticky="nsew")
-barreTitre.bind("<ButtonPress-1>", bouger_fenetre_commence)
-barreTitre.bind("<ButtonRelease-1>", bouger_fenetre_arrete)
-barreTitre.bind("<B1-Motion>", bouger_fenetre)
+# Custom title bar replacing the Windows one
+title_bar = tkinter.Frame(window, bg=GRAY3, borderwidth=1)
+title_bar.grid(row=0, columnspan=4, sticky="nsew")
+title_bar.bind("<ButtonPress-1>", start_moving_window)
+title_bar.bind("<ButtonRelease-1>", stop_moving_window)
+title_bar.bind("<B1-Motion>", move_window)
 
-# Titre dans la barre titre
-titre = tkinter.Label(fenetre, text="  2048", bg=GRIS3, fg="white")
-titre.grid(row=0, column=1, columnspan=2)
-titre.bind("<ButtonPress-1>", bouger_fenetre_commence)
-titre.bind("<ButtonRelease-1>", bouger_fenetre_arrete)
-titre.bind("<B1-Motion>", bouger_fenetre)
+# Title in the title bar
+title_label = tkinter.Label(window, text="  2048", bg=GRAY3, fg="white")
+title_label.grid(row=0, column=1, columnspan=2)
+title_label.bind("<ButtonPress-1>", start_moving_window)
+title_label.bind("<ButtonRelease-1>", stop_moving_window)
+title_label.bind("<B1-Motion>", move_window)
 
-# Bouton fermer et minimiser dans la barre titre
-boutonFermerMinimiserFrame = tkinter.Frame(fenetre, bg=GRIS3, borderwidth=2)
-boutonFermerMinimiserFrame.grid(row=0, columnspan=4, sticky="ne")
-boutonFermer = tkinter.Button(
-    boutonFermerMinimiserFrame,
+# Close and minimize buttons in the title bar
+window_buttons_frame = tkinter.Frame(window, bg=GRAY3, borderwidth=2)
+window_buttons_frame.grid(row=0, columnspan=4, sticky="ne")
+close_button = tkinter.Button(
+    window_buttons_frame,
     text="    X    ",
-    command=quitter,
-    bg=GRIS3,
+    command=quit_game,
+    bg=GRAY3,
     fg="white",
-    activebackground=ROUGE,
+    activebackground=RED,
     activeforeground="white",
     borderwidth=0,
     font=("Arial", 12),
 )
-boutonFermer.grid(row=0, column=1, sticky="ne")
-boutonFermer.bind("<Enter>", enter_bouton_fermer)
-boutonFermer.bind("<Leave>", leave_bouton_fermer)
-boutonMinimiser = tkinter.Button(
-    boutonFermerMinimiserFrame,
+close_button.grid(row=0, column=1, sticky="ne")
+close_button.bind("<Enter>", enter_close_button)
+close_button.bind("<Leave>", leave_close_button)
+minimize_button = tkinter.Button(
+    window_buttons_frame,
     text="    —    ",
-    command=lambda: [fenetre.withdraw(), root.iconify()],
-    bg=GRIS3,
+    command=lambda: [window.withdraw(), root.iconify()],
+    bg=GRAY3,
     fg="white",
-    activebackground=GRIS1,
+    activebackground=GRAY1,
     activeforeground="white",
     borderwidth=0,
     font=("Arial", 12),
 )
-boutonMinimiser.grid(row=0, column=0, sticky="ne")
-boutonMinimiser.bind("<Enter>", enter_bouton_minimiser)
-boutonMinimiser.bind("<Leave>", leave_bouton_minimiser)
+minimize_button.grid(row=0, column=0, sticky="ne")
+minimize_button.bind("<Enter>", enter_minimize_button)
+minimize_button.bind("<Leave>", leave_minimize_button)
 
-# Icone dans la barre titre
-icone = Image.open(ICONE)
-icone = icone.resize((16, 16))
-icone = ImageTk.PhotoImage(icone)
-label = tkinter.Label(barreTitre, image=icone, bg=GRIS3)
-label.grid(row=0, column=0, padx=5, pady=5)
-label.bind("<ButtonPress-1>", bouger_fenetre_commence)
-label.bind("<ButtonRelease-1>", bouger_fenetre_arrete)
-label.bind("<B1-Motion>", bouger_fenetre)
+# Icon in the title bar
+icon = Image.open(ICON)
+icon = icon.resize((16, 16))
+icon = ImageTk.PhotoImage(icon)
+icon_label = tkinter.Label(title_bar, image=icon, bg=GRAY3)
+icon_label.grid(row=0, column=0, padx=5, pady=5)
+icon_label.bind("<ButtonPress-1>", start_moving_window)
+icon_label.bind("<ButtonRelease-1>", stop_moving_window)
+icon_label.bind("<B1-Motion>", move_window)
 
-# Création de l"onglet Menu
+# Create the Menu tab
 menu = tkinter.Menubutton(
-    barreTitre,
+    title_bar,
     text="Menu",
-    bg=GRIS3,
-    activebackground=GRIS1,
+    bg=GRAY3,
+    activebackground=GRAY1,
     activeforeground="white",
     foreground="white",
 )
 menu.grid(row=0, column=1)
 
-# Création d"un menu défilant
-menuDeroulant = tkinter.Menu(
-    menu, background=GRIS2, foreground=BLANC, tearoff=0, activebackground=BLEU3
+# Create a dropdown menu
+dropdown_menu = tkinter.Menu(
+    menu, background=GRAY2, foreground=WHITE, tearoff=0, activebackground=BLUE3
 )
 
-# Ajouter un checkbutton au menu
-parametreSon = tkinter.BooleanVar()
-parametreSon.set(True)
-menuDeroulant.add_checkbutton(
-    label="Son", onvalue=True, offvalue=False, variable=parametreSon, command=son()  # type: ignore
+# Add a sound checkbox to the menu
+sound_enabled = tkinter.BooleanVar()
+sound_enabled.set(True)
+dropdown_menu.add_checkbutton(
+    label="Son", onvalue=True, offvalue=False, variable=sound_enabled, command=toggle_sound()  # type: ignore
 )
 
-# Ajouter bouton Recommencer au menu
-menuDeroulant.add_command(label="Recommencer", command=recommencer)
+# Add a restart button to the menu
+dropdown_menu.add_command(label="Recommencer", command=restart)
 
-# Ajouter bouton Reinitialiser score au menu
-menuDeroulant.add_command(label="Reinitialiser le score", command=reinitialiser_score)
+# Add a reset high score button to the menu
+dropdown_menu.add_command(label="Reinitialiser le score", command=reset_high_score)
 
-# Ajouter un séparateur
-menuDeroulant.add_separator()
+# Add a separator
+dropdown_menu.add_separator()
 
-# Ajouter minimiser quitter au menu
-menuDeroulant.add_command(
-    label="Minimiser", command=lambda: [fenetre.withdraw(), root.iconify()]
+# Add a minimize button to the menu
+dropdown_menu.add_command(
+    label="Minimiser", command=lambda: [window.withdraw(), root.iconify()]
 )
 
-# Ajouter bouton quitter au menu
-menuDeroulant.add_command(label="Quitter", command=quitter)
+# Add a quit button to the menu
+dropdown_menu.add_command(label="Quitter", command=quit_game)
 
-# Ajouter un séparateur
-menuDeroulant.add_separator()
+# Add a separator
+dropdown_menu.add_separator()
 
-# Ajouter un bouton à propos au menu
-menuDeroulant.add_command(
+# Add an about button to the menu
+dropdown_menu.add_command(
     label="À propos",
     command=lambda: [
         tkinter.messagebox.showinfo(
@@ -710,96 +652,96 @@ menuDeroulant.add_command(
     ],
 )
 
-# Attribution du menu déroulant au menu Affichage
-menu.configure(menu=menuDeroulant)
+# Attach the dropdown menu to the Menu tab
+menu.configure(menu=dropdown_menu)
 
-# Label cases
+# Tile labels
 for i in range(4):
     for j in range(4):
-        Img[i][j] = afficher_image(  # type: ignore # Création des images
-            TableauJeu[i][j], taille
+        tile_images[i][j] = load_tile_image(  # type: ignore # Create the images
+            board[i][j], tile_size
         )
-        Case[i][j] = tkinter.Label(  # type: ignore # Créer la case
-            fenetre, image=Img[i][j], bg=GRIS2 # type: ignore
+        tile_labels[i][j] = tkinter.Label(  # type: ignore # Create the tile
+            window, image=tile_images[i][j], bg=GRAY2 # type: ignore
         )
-        # Placer la case dans la grille de la fenêtre
-        Case[i][j].grid(row=i + 6, column=j)  # type: ignore
+        # Place the tile in the window grid
+        tile_labels[i][j].grid(row=i + 6, column=j)  # type: ignore
 
-# Label record
-recordVar = tkinter.StringVar()
-recordLabel = tkinter.Label(
-    fenetre,
-    textvariable=recordVar,
-    bg=GRIS2,
+# High score label
+high_score_var = tkinter.StringVar()
+high_score_label = tkinter.Label(
+    window,
+    textvariable=high_score_var,
+    bg=GRAY2,
     fg="white",
     font=("Helvetica", 10, "bold"),
 )
-recordLabel.grid(row=2, column=0, columnspan=4, sticky="w")
+high_score_label.grid(row=2, column=0, columnspan=4, sticky="w")
 
-# Label nbDeplacement
-nbDeplacementVar = tkinter.StringVar()
-nbDeplacementVar.set(f"  Nombre de déplacement : {NB_DEPLACEMENT}")
-nbDeplacementLabel = tkinter.Label(
-    fenetre,
-    textvariable=nbDeplacementVar,
-    bg=GRIS2,
+# Move count label
+move_count_var = tkinter.StringVar()
+move_count_var.set(f"  Nombre de déplacement : {MOVE_COUNT}")
+move_count_label = tkinter.Label(
+    window,
+    textvariable=move_count_var,
+    bg=GRAY2,
     fg="white",
     font=("Helvetica", 10, "bold"),
 )
-nbDeplacementLabel.grid(row=3, column=0, columnspan=4, sticky="w")
+move_count_label.grid(row=3, column=0, columnspan=4, sticky="w")
 
-# Label somme_tableau (score)
-sommeTableauVar = tkinter.StringVar()
-sommeTableauVar.set(f"  Score : {0}")
-sommeTableauLabel = tkinter.Label(
-    fenetre,
-    textvariable=sommeTableauVar,
-    bg=GRIS2,
+# Score label
+score_var = tkinter.StringVar()
+score_var.set(f"  Score : {0}")
+score_label = tkinter.Label(
+    window,
+    textvariable=score_var,
+    bg=GRAY2,
     fg="white",
     font=("Helvetica", 10, "bold"),
 )
-sommeTableauLabel.grid(row=4, column=0, columnspan=4, sticky="w")
+score_label.grid(row=4, column=0, columnspan=4, sticky="w")
 
-# Timers
-TEMPS_DEBUT: int = int(time.time())
-temps: int = round(time.time() - TEMPS_DEBUT)
+# Timer
+START_TIME: int = int(time.time())
+elapsed: int = round(time.time() - START_TIME)
 timer = tkinter.StringVar()
-timer.set(str(temps))
+timer.set(str(elapsed))
 timer_label = tkinter.Label(
-    fenetre, textvariable=timer, bg=GRIS2, fg="white", font=("Helvetica", 10, "bold")
+    window, textvariable=timer, bg=GRAY2, fg="white", font=("Helvetica", 10, "bold")
 )
 timer_label.grid(row=5, column=0, columnspan=4, sticky="w")
-fonction_timer(temps, timer)
+update_timer(elapsed, timer)
 
-# Afficher le tableau
-afficher_jeu()
+# Show the board
+update_display()
 
-# Espacement entre les cases
+# Spacing between tiles
 for i in range(4):
-    fenetre.grid_columnconfigure(i, minsize=taille)
-    fenetre.grid_rowconfigure(i + 6, minsize=taille)
+    window.grid_columnconfigure(i, minsize=tile_size)
+    window.grid_rowconfigure(i + 6, minsize=tile_size)
 
-# Couleur de fond fond
-fenetre.configure(background=GRIS2)
+# Background color
+window.configure(background=GRAY2)
 
-# Exécution de la fonction "Quitter" lors de lors du click de fermeture de la fenêtre
-fenetre.protocol("WM_DELETE_WINDOW", quitter)
+# Run quit_game() when the window is closed
+window.protocol("WM_DELETE_WINDOW", quit_game)
 
-# Détecter les touches appuyées
-fenetre.bind_all("<KeyRelease>", appuyer)
+# Listen for key presses
+window.bind_all("<KeyRelease>", on_key_release)
 
-# Détecte KeyboardInterrupt
+# Handle KeyboardInterrupt
 signal.signal(signal.SIGINT, sigint_handler)
 
-# Fenêtre au premier plan avec le focus
-fenetre.focus_force()
-fenetre.lift()
+# Bring the window to the front with focus
+window.focus_force()
+window.lift()
 
-# Détecter lorsqu'on a le focus ou pas
+# Detect when the window gains or loses focus
 root.bind("<FocusIn>", focus)
-root.bind("<FocusOut>", fenetre_focus_out)
-fenetre.bind("<FocusIn>", fenetre_focus_in)
-fenetre.bind("<FocusOut>", fenetre_focus_out)
+root.bind("<FocusOut>", window_focus_out)
+window.bind("<FocusIn>", window_focus_in)
+window.bind("<FocusOut>", window_focus_out)
 
 # Mainloop
-fenetre.mainloop()
+window.mainloop()

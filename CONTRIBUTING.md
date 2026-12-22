@@ -13,7 +13,7 @@ python -m pip install pytest flake8
 ## Making a change
 
 1. Create a branch from `main` (fork the repository first if you don't have write access).
-2. Make your change. The interface, comments and docstrings are in French, so please keep them that way.
+2. Make your change. Write the code, comments and docstrings in English, and the text shown to players in French.
 3. Add or update tests in `tests/` when you change how the game behaves.
 4. Run the same checks as GitHub Actions:
 
