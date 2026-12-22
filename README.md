@@ -61,16 +61,9 @@ Start the game from the project folder:
 python src/main.py
 ```
 
-Each move slides all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
+Use the **arrow keys** (← ↑ → ↓) to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
 
-| Direction | Arrow keys | Letters | Numeric keypad |
-| --------- | :--------: | :-----: | :------------: |
-| Up        | ↑          | Z       | 8              |
-| Left      | ←          | Q       | 4              |
-| Down      | ↓          | S       | 2              |
-| Right     | →          | D       | 6              |
-
-The letters are placed for a French AZERTY keyboard. Use the menu to turn off the sound, start a new game or reset the high score.
+Use the menu to turn off the sound, start a new game or reset the high score.
 
 ### High score
 

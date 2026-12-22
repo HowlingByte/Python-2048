@@ -60,7 +60,10 @@ def play(window, n=0):
             window.update()
         assert condition()
 
-    for key in ("a", "Left", "Z", "KP_6", "2"):  # "a" is not a game key
+    for key in ("q", "4", "space"):  # Only the arrow keys play
+        press(key)
+    assert ui.game.move_count == 0
+    for key in ("Left", "Up", "Right", "Down"):
         press(key)
     assert 0 < ui.game.move_count <= 4
     assert not ui.discord.connected

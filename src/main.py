@@ -31,15 +31,8 @@ from helpers import (
 from moves import SIZE
 from paths import AUDIO
 
-# Lower case Tk key names: arrow key, letter (ZQSD), then numeric keypad, whose
-# names depend on the system and on Num Lock
-KEYS = {
-    "left": ("left", "q", "4", "kp_4", "kp_left"),
-    "up": ("up", "z", "8", "kp_8", "kp_up"),
-    "right": ("right", "d", "6", "kp_6", "kp_right"),
-    "down": ("down", "s", "2", "kp_2", "kp_down"),
-}
-KEY_DIRECTIONS = {key: direction for direction, keys in KEYS.items() for key in keys}
+# Arrow keys, by Tk key name
+KEY_DIRECTIONS = {"Left": "left", "Up": "up", "Right": "right", "Down": "down"}
 
 BOARD_ROW = 5  # The rows above hold the menu and the game information
 DEFAULT_TILE_SIZE = 150
@@ -257,7 +250,7 @@ class GameWindow:
 
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
-        direction = KEY_DIRECTIONS.get(event.keysym.lower())
+        direction = KEY_DIRECTIONS.get(event.keysym)
         if direction is None or not self.playing:
             return
 
