@@ -1,6 +1,7 @@
 """
 high_score.py
     Load and save the high score.
+    Author: Bryan-Sowanna Ing
 """
 
 import json

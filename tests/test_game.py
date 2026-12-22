@@ -1,4 +1,8 @@
-"""Tests for the state and rules of a game."""
+"""
+test_game.py
+    Tests for the state and rules of a game.
+    Author: Bryan-Sowanna Ing
+"""
 
 import pytest
 

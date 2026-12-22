@@ -1,7 +1,7 @@
 """
 helpers.py
     Colors and helper functions for the interface.
-    Author: Ryse93
+    Author: Bryan-Sowanna Ing
 """
 
 import ctypes
@@ -104,6 +104,6 @@ def show_about() -> None:
     """Show the about dialog."""
     tkinter.messagebox.showinfo(
         "À propos",
-        "Python-2048\n\nCréé par :\n\n- Ryse93\n\nVersion : 10.0 (S10)",
+        "Python-2048\n\nCréé par :\n\n- Bryan-Sowanna Ing\n\nVersion : 10.0 (S10)",
         icon="info",
     )

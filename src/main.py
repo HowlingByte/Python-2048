@@ -1,7 +1,7 @@
 """
 main.py
     Main window of the 2048 game.
-    Author: Ahhj93
+    Author: Bryan-Sowanna Ing
 """
 
 import signal

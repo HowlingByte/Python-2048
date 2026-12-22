@@ -1,4 +1,8 @@
-"""Start the real main.py and play a few moves, without Discord."""
+"""
+test_window.py
+    Start the real main.py and play a few moves, without Discord.
+    Author: Bryan-Sowanna Ing
+"""
 
 import json
 import shutil

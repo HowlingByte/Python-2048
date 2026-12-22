@@ -1,6 +1,7 @@
 """
 discord_status.py
     Show the game on the player's Discord profile, if Discord is available.
+    Author: Bryan-Sowanna Ing
 """
 
 import os
@@ -68,7 +69,10 @@ class DiscordStatus:
                 small_image=str(largest_tile),
                 small_text=f"Plus grand nombre : {largest_tile}",
                 buttons=[
-                    {"label": "GitHub", "url": "https://github.com/Ryse93/Python-2048"}
+                    {
+                        "label": "GitHub",
+                        "url": "https://github.com/HowlingByte/Python-2048",
+                    }
                 ],
             )
             self._last_status = status

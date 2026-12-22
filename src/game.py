@@ -1,6 +1,7 @@
 """
 game.py
     State and rules of a 2048 game, with no interface code.
+    Author: Bryan-Sowanna Ing
 """
 
 import copy

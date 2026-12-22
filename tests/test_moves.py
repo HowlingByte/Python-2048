@@ -1,4 +1,8 @@
-"""Tests for the move and merge rules."""
+"""
+test_moves.py
+    Tests for the move and merge rules.
+    Author: Bryan-Sowanna Ing
+"""
 
 import copy
 

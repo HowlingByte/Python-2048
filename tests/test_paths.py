@@ -1,4 +1,8 @@
-"""Tests for the folder of the player data."""
+"""
+test_paths.py
+    Tests for the folder of the player data.
+    Author: Bryan-Sowanna Ing
+"""
 
 from pathlib import Path
 

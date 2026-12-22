@@ -11,7 +11,7 @@ The 2048 game in Python, with a Tkinter interface, sounds, a saved high score an
 
 ## 🚀 Getting Started
 
-It's a school project, so it's not perfect. We are three students working on this project. We are French, so the game is in French. We are not professionals, so the code is not perfect. We are open to any suggestions, so don't hesitate to contact us. We are not responsible for any problems that may occur.
+It's a school project, so it's not perfect. I am French, so the game is in French. I am not a professional, so the code is not perfect. I am open to any suggestions, so don't hesitate to contact me. I am not responsible for any problems that may occur.
 
 ## 🔧 Prerequisites
 
@@ -89,7 +89,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks to run and the 
 
 Distributed under the GPL-3.0 License. See [LICENSE](LICENSE) for more information.
 
-## 👥 Authors
+## 👤 Author
 
-* [**@Ahhj93**](https://github.com/Ahhj93)
-* *2 other students*
+[**Bryan-Sowanna Ing**](https://github.com/ahhj93)

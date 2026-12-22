@@ -1,4 +1,8 @@
-"""Make the game modules importable from the tests."""
+"""
+conftest.py
+    Make the game modules importable from the tests.
+    Author: Bryan-Sowanna Ing
+"""
 
 import sys
 from pathlib import Path

@@ -1,6 +1,7 @@
 """
 paths.py
     Paths to the game files and the player data, valid from any working directory.
+    Author: Bryan-Sowanna Ing
 """
 
 import os

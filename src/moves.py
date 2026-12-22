@@ -1,7 +1,7 @@
 """
 moves.py
     Tile movement functions.
-    Author: Ahhj93
+    Author: Bryan-Sowanna Ing
 """
 
 SIZE = 4
