@@ -4,11 +4,11 @@ Instructions for AI coding agents working on Python-2048, a 2048 game written in
 
 ## Commands
 
-Run everything from the repository root: the game loads `cases/`, `audio/` and `record.txt` with relative paths.
+Run everything from the repository root.
 
 ```sh
 python -m pip install -r requirements.txt pytest flake8     # install
-python main.py                                              # run the game (blocks until the window is closed)
+python src/main.py                                          # run the game (blocks until the window is closed)
 python -m pytest                                            # all tests
 python -m pytest tests/test_mouvement.py                    # game rules only, no window
 python -m flake8 . --select=E9,F63,F7,F82 --show-source     # blocking lint
@@ -18,18 +18,23 @@ Run the lint and all the tests before you say a change is done. `tests/test_jeu.
 
 ## Layout
 
-| Path                  | Role                                                                  |
-| --------------------- | --------------------------------------------------------------------- |
-| `main.py`             | Main window, game loop, timer, high score and Discord Rich Presence   |
-| `mouvement.py`        | Move and merge rules, with no interface code                          |
-| `taille_fenetre.py`   | Window size dialog shown before the game                              |
-| `autres_fonctions.py` | Colours, tile images, random tile position and button hover effects   |
-| `tests/`              | Unit tests for the rules and a smoke test that plays the real game    |
+| Path                      | Role                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| `src/main.py`             | Main window, game loop, timer, high score and Discord Rich Presence |
+| `src/mouvement.py`        | Move and merge rules, with no interface code                        |
+| `src/taille_fenetre.py`   | Window size dialog shown before the game                            |
+| `src/autres_fonctions.py` | Colours, tile images, random tile position and button hover effects |
+| `src/chemins.py`          | Paths to the assets and the high score file                         |
+| `assets/`                 | Sounds (`audio/`), tiles (`cases/`), icon and logo (`images/`)      |
+| `tests/`                  | Unit tests for the rules and a smoke test that plays the real game  |
+
+`src/` is not a package: its modules import each other directly, as in `import mouvement`.
 
 ## Things to know
 
-* **Importing `main.py` starts the game.** It has no `if __name__ == "__main__"` guard. Put logic you want to unit test in another module, such as `mouvement.py`.
-* **The functions in `mouvement.py` modify the grid in place** and return `(deplacement, fusion)`. `deplacement` can be `True` when nothing moved, because shifting empty cells counts. Compare the grid before and after to know if a move did something, as `appuyer()` does.
+* **Importing `main.py` starts the game.** It has no `if __name__ == "__main__"` guard. Put logic you want to unit test in another module of `src/`, such as `src/mouvement.py`.
+* **The functions in `src/mouvement.py` modify the grid in place** and return `(deplacement, fusion)`. `deplacement` can be `True` when nothing moved, because shifting empty cells counts. Compare the grid before and after to know if a move did something, as `appuyer()` does.
+* **Take file paths from `src/chemins.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code.
 * **The smoke test uses names from `main.py`**: `appuyer`, `NB_DEPLACEMENT`, `RPC_MODULE` and `timer`. If you rename one, update `tests/test_jeu.py`.
 * **Key codes in `appuyer()` are Windows virtual key codes.** They differ on other systems.
 * **Discord is optional.** The game must start and keep running when Discord is missing or closes mid-game. Keep the error handling around `RPC.connect()` and `RPC.update()`.

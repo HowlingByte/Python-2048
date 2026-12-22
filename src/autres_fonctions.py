@@ -9,6 +9,8 @@ import random
 import tkinter
 from PIL import Image, ImageTk
 
+from chemins import CASES
+
 ##Couleur
 # Gris
 GRIS1: str = "#505050"
@@ -51,7 +53,7 @@ def afficher_image(case: int, taille: int) -> ImageTk.PhotoImage:
     """
 
     # Ouverture de l'image
-    image = Image.open("cases/" + str(case) + ".png")
+    image = Image.open(CASES / f"{case}.png")
 
     if taille == 200:
         taille = 189

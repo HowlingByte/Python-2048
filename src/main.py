@@ -15,8 +15,9 @@ import sys
 import pygame
 from PIL import Image, ImageTk
 
-# Importation des fichiers .py du dossier python
+# Importation des modules du jeu
 import mouvement
+from chemins import AUDIO, ICONE, RECORD
 from autres_fonctions import (
     GRIS1,
     GRIS2,
@@ -87,7 +88,7 @@ def reinitialiser_score():
         Reinitialiser le record
     """
     fichier_ecrire = open(
-        "record.txt", "w", encoding="utf-8"
+        RECORD, "w", encoding="utf-8"
     )  # On ouvre le fichier record.txt en écriture
     fichier_ecrire.write("0")  # On écrit 0 dans le fichier
     fichier_ecrire.close()  # On ferme le fichier
@@ -309,12 +310,12 @@ def son():
 def jouer_son(fichier_son: str):
     """
     jouer_son(son : string)
-        Jouer le son donné
+        Jouer le son donné (nom du fichier dans assets/audio)
     """
 
     # Si parametreSon est à True
     if parametreSon.get():
-        pygame.mixer.music.load(fichier_son)  # Chargement du son
+        pygame.mixer.music.load(AUDIO / fichier_son)  # Chargement du son
         pygame.mixer.music.play(loops=0)  # Jouer le son
 
 
@@ -346,12 +347,12 @@ def afficher_jeu():
 
     # Afficher le record
     try:
-        with open("record.txt", "r", encoding="utf-8") as fichier_lire:
+        with open(RECORD, "r", encoding="utf-8") as fichier_lire:
             record = int(fichier_lire.read())
     except FileNotFoundError:  # Première partie : pas encore de record
         record = 0
     if somme_tableau > record:
-        fichier_ecrire = open("record.txt", "w", encoding="utf-8")
+        fichier_ecrire = open(RECORD, "w", encoding="utf-8")
         fichier_ecrire.write(str(somme_tableau))
         fichier_ecrire.close()
         record = somme_tableau
@@ -445,7 +446,7 @@ def appuyer(event):
     # Si déplacement impossible, perdu
     if not deplacement_possible and not PERDU and JOUER:
         PERDU = True
-        jouer_son("audio/perdu.mp3")
+        jouer_son("perdu.mp3")
         JOUER = False
         if tkinter.messagebox.showinfo(
             "Perdu",
@@ -471,10 +472,10 @@ def appuyer(event):
             deplacement_fait = True
 
             if fusion_gauche:
-                jouer_son("audio/fusion.mp3")  # Jouer le son de la fusion
+                jouer_son("fusion.mp3")  # Jouer le son de la fusion
             else:
                 # Jouer le son du déplacement
-                jouer_son("audio/deplacement.mp3")
+                jouer_son("deplacement.mp3")
 
         # 38 Flèche haut
         # 90 Z
@@ -488,10 +489,10 @@ def appuyer(event):
             deplacement_fait = True
 
             if fusion_haut:
-                jouer_son("audio/fusion.mp3")  # Jouer le son de la fusion
+                jouer_son("fusion.mp3")  # Jouer le son de la fusion
             else:
                 # Jouer le son du déplacement
-                jouer_son("audio/deplacement.mp3")
+                jouer_son("deplacement.mp3")
 
         # 39 Flèche droite
         # 68 D
@@ -505,10 +506,10 @@ def appuyer(event):
             deplacement_fait = True
 
             if fusion_droite:
-                jouer_son("audio/fusion.mp3")  # Jouer le son de la fusion
+                jouer_son("fusion.mp3")  # Jouer le son de la fusion
             else:
                 # Jouer le son du déplacement
-                jouer_son("audio/deplacement.mp3")
+                jouer_son("deplacement.mp3")
 
         # 40 Flèche bas
         # 83 S
@@ -522,10 +523,10 @@ def appuyer(event):
             deplacement_fait = True
 
             if fusion_bas:
-                jouer_son("audio/fusion.mp3")  # Jouer le son de la fusion
+                jouer_son("fusion.mp3")  # Jouer le son de la fusion
             else:
                 # Jouer le son du déplacement
-                jouer_son("audio/deplacement.mp3")
+                jouer_son("deplacement.mp3")
 
     if case_vide and deplacement_fait:
         # Faire apparaître une nouvelle case de 2
@@ -547,7 +548,7 @@ def appuyer(event):
             JOUER = False
             GAGNER = True
             # Son lorsque gagné
-            jouer_son("audio/gagner.mp3")
+            jouer_son("gagner.mp3")
             # Message de victoire
             tkinter.messagebox.showinfo(
                 "Gagné",
@@ -585,11 +586,11 @@ root.bind("<Unmap>", minimiser)
 root.bind("<Map>", agrandir)
 fenetre = tkinter.Toplevel(root)
 
-root.iconbitmap("2048.ico")  # Îcone de la fenêtre
+root.iconbitmap(str(ICONE))  # Îcone de la fenêtre
 root.title("2048")  # Nom de la fenêtre
 
 # Paramètre de la fenêtre
-fenetre.iconbitmap("2048.ico")  # Îcone de la fenêtre
+fenetre.iconbitmap(str(ICONE))  # Îcone de la fenêtre
 fenetre.title("2048")  # Nom de la fenêtre
 fenetre.resizable(False, False)  # Non redimensionnement de la fenêtre
 fenetre.geometry("+0+0")  # Position de la fenêtre
@@ -645,7 +646,7 @@ boutonMinimiser.bind("<Enter>", enter_bouton_minimiser)
 boutonMinimiser.bind("<Leave>", leave_bouton_minimiser)
 
 # Icone dans la barre titre
-icone = Image.open("2048.ico")
+icone = Image.open(ICONE)
 icone = icone.resize((16, 16))
 icone = ImageTk.PhotoImage(icone)
 label = tkinter.Label(barreTitre, image=icone, bg=GRIS3)

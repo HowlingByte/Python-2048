@@ -12,11 +12,10 @@ RACINE = Path(__file__).resolve().parent.parent
 # Exécuté dans un autre processus, sur une copie du jeu
 SCRIPT = """
 import os, sys, tkinter, types, runpy
-sys.path.insert(0, os.getcwd())
+CAS, SRC = sys.argv[1:]
+sys.path.insert(0, SRC)
 import pypresence, taille_fenetre
 from pypresence.exceptions import DiscordNotFound, PipeClosed
-
-CAS = sys.argv[1]
 
 class FauxDiscord:
     def __init__(self, *args, **kwargs): pass
@@ -48,7 +47,7 @@ pypresence.Presence = FauxDiscord
 taille_fenetre.taille_fenetre = lambda: 100
 tkinter.Misc.report_callback_exception = erreur_tk
 tkinter.Misc.mainloop = jouer
-runpy.run_path("main.py", run_name="__main__")
+runpy.run_path(os.path.join(SRC, "main.py"), run_name="__main__")
 """
 
 
@@ -56,18 +55,16 @@ runpy.run_path("main.py", run_name="__main__")
 @pytest.mark.parametrize("cas", ["absent", "ferme_en_cours"])
 def test_partie(tmp_path, monkeypatch, cas):
     """Le jeu démarre et tourne si Discord est absent ou se ferme."""
-    for motif in ("*.py", "*.ico", "*.png"):
-        for fichier in RACINE.glob(motif):
-            shutil.copy(fichier, tmp_path)
-    for dossier in ("audio", "cases"):
-        shutil.copytree(RACINE / dossier, tmp_path / dossier)
+    copie = tmp_path / "copie"
+    for dossier in ("src", "assets"):
+        shutil.copytree(RACINE / dossier, copie / dossier)
     # Pas de record.txt : le jeu doit le créer
 
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
     resultat = subprocess.run(
-        [sys.executable, "-c", SCRIPT, cas],
-        cwd=tmp_path,
+        [sys.executable, "-c", SCRIPT, cas, str(copie / "src")],
+        cwd=tmp_path,  # Le jeu doit marcher depuis un autre dossier
         capture_output=True,
         encoding="utf-8",
         timeout=45,
@@ -75,4 +72,4 @@ def test_partie(tmp_path, monkeypatch, cas):
     )
     assert resultat.returncode == 0, resultat.stdout + resultat.stderr
     assert "PARTIE OK" in resultat.stdout
-    assert int((tmp_path / "record.txt").read_text(encoding="utf-8")) > 0
+    assert int((copie / "record.txt").read_text(encoding="utf-8")) > 0

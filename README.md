@@ -33,7 +33,7 @@ On Python 3.14 and later, this installs [pygame-ce](https://github.com/pygame-co
 Run the game from the project folder:
 
 ```sh
-python main.py
+python src/main.py
 ```
 
 Choose a window size, then move the tiles:

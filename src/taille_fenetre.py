@@ -11,7 +11,8 @@ import signal
 import sys
 from PIL import Image, ImageTk
 
-# Importation des fichiers .py du dossier python
+# Importation des modules du jeu
+from chemins import ICONE, LOGO
 from autres_fonctions import (
     GRIS1,
     GRIS2,
@@ -92,7 +93,7 @@ def taille_fenetre() -> int:
     fenetre = tkinter.Tk()
 
     # Paramètre de la fenêtre
-    fenetre.iconbitmap("2048.ico")  # Îcone de la fenêtre
+    fenetre.iconbitmap(str(ICONE))  # Îcone de la fenêtre
     fenetre.title("2048")  # Nom de la fenêtre
     fenetre.geometry("280x370+100+100")  # Taille de la fenêtre
     fenetre.configure(background=GRIS4)  # Couleur de fond fond
@@ -107,7 +108,7 @@ def taille_fenetre() -> int:
     barre_titre.bind("<B1-Motion>", bouger_fenetre)
 
     # Icone dans la barre titre
-    icone = Image.open("2048.ico")
+    icone = Image.open(ICONE)
     icone = icone.resize((16, 16))
     icone = ImageTk.PhotoImage(icone)
     icone_label = tkinter.Label(barre_titre, image=icone, bg=GRIS3)
@@ -173,7 +174,7 @@ def taille_fenetre() -> int:
     menu.configure(menu=menu_deroulant)
 
     # Image
-    img = tkinter.PhotoImage(file="2048_logo.png")
+    img = tkinter.PhotoImage(file=str(LOGO))
     img_label = tkinter.Label(fenetre, image=img, bg=GRIS4)
     img_label.pack(pady=10)
 
