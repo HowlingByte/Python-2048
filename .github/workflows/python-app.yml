@@ -2,11 +2,17 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]  # Not the tags: the release workflow runs the tests too
   pull_request:
     branches: ["main"]
 
 permissions:
   contents: read
+
+# A new push cancels the tests of the previous one on the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint:
