@@ -17,6 +17,8 @@ from paths import ICON, LOGO, TILES
 WINDOWS = sys.platform == "win32"
 MACOS = sys.platform == "darwin"
 
+APP_ID = "HowlingByte.Python-2048"  # Identifies the game in the Windows taskbar
+
 # Gray
 GRAY1 = "#505050"
 GRAY2 = "#4D4D4D"
@@ -46,6 +48,16 @@ def load_tile_image(value: int, size: int, background: str) -> ImageTk.PhotoImag
     image = Image.new("RGB", tile.size, background)
     image.paste(tile, mask=tile)
     return ImageTk.PhotoImage(image)
+
+
+def use_own_taskbar_icon() -> None:
+    """
+    Show the icon of the game in the Windows taskbar, instead of the Python one.
+
+    Must be called before the first window is created.
+    """
+    if WINDOWS:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
 
 
 def set_window_icon(window: tkinter.Wm) -> None:

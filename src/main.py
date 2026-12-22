@@ -26,6 +26,7 @@ from helpers import (
     set_window_icon,
     show_about,
     use_dark_title_bar,
+    use_own_taskbar_icon,
 )
 from moves import SIZE
 from paths import AUDIO
@@ -340,6 +341,7 @@ class GameWindow:
 
 def main() -> None:
     """Run the game."""
+    use_own_taskbar_icon()
     GameWindow().run()
 
 
