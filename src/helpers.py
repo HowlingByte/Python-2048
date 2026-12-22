@@ -88,6 +88,6 @@ def show_about() -> None:
     """Show the about dialog."""
     tkinter.messagebox.showinfo(
         "About",
-        "Python-2048\n\nCreated by:\n\n- Bryan-Sowanna Ing\n\nVersion: 10.0 (S10)",
+        "Python-2048\n\nCreated by:\n\n- Bryan-Sowanna Ing\n\nVersion: 10.0",
         icon="info",
     )
