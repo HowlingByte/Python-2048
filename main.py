@@ -8,6 +8,7 @@ main.py
 import tkinter
 import tkinter.messagebox
 import copy
+import os
 import signal
 import time
 import sys
@@ -35,12 +36,33 @@ from taille_fenetre import taille_fenetre
 
 # Start- Discord RPC
 try:
-    from pypresence import Presence
+    from pypresence import Presence, baseclient
+    from pypresence.exceptions import PyPresenceException
 
-    RPC_MODULE = True
+    def trouver_discord(pipe=None):
+        """
+        trouver_discord(pipe)
+            Renvoie le chemin du canal de Discord sous Windows, ou None
+            pypresence le vérifie avec os.path.exists(), qui peut renvoyer
+            False alors que le canal existe
+        """
+        prefixe = f"discord-ipc-{'' if pipe is None else pipe}"
+        for canal in os.scandir("\\\\.\\pipe\\"):
+            if canal.name.startswith(prefixe):
+                return canal.path
+        return None
+
+    if sys.platform == "win32":
+        baseclient.get_ipc_path = trouver_discord
+
     CLIENT_ID = "1111927811419164682"
     RPC = Presence(CLIENT_ID)
-    RPC.connect()
+    try:
+        RPC.connect()
+        RPC_MODULE = True
+    except (PyPresenceException, OSError) as erreur:
+        RPC_MODULE = False
+        print(f"Discord RPC désactivé : {erreur}")
 except ModuleNotFoundError:
     RPC_MODULE = False
     print("Module pypresence not found so the Discord RPC is not working")
@@ -130,9 +152,8 @@ def fonction_timer(temps_seconde: int, timer_text: tkinter.StringVar):
         temps_seconde : temps en seconde
         timer_text : label qui contient le temps
     """
+    global RPC_MODULE  # pylint: disable=global-statement
 
-    print(type(temps_seconde))
-    print(type(timer_text))
     minute = f"0{temps_seconde//60}"[-2:]  # On récupère les minutes
     seconde = f"0{temps_seconde%60}"[-2:]  # On récupère les secondes
     timer_text.set(f"  Timer : {minute}:{seconde}")  # On met à jour le label
@@ -148,18 +169,23 @@ def fonction_timer(temps_seconde: int, timer_text: tkinter.StringVar):
         plus_grand_nombre = max(
             *TableauJeu[0], *TableauJeu[1], *TableauJeu[2], *TableauJeu[3]
         )
-        RPC.update(
-            details="Un jeu de puzzle numérique addictif",
-            state="Score : " + str(somme_tableau),
-            start=TEMPS_DEBUT,
-            large_image="logo",
-            large_text="Python-2048",
-            small_image=str(plus_grand_nombre),
-            small_text="Plus grand nombre : " + str(plus_grand_nombre),
-            buttons=[
-                {"label": "GitHub", "url": "https://github.com/Ryse93/Python-2048"}
-            ],
-        )
+        try:
+            RPC.update(
+                details="Un jeu de puzzle numérique addictif",
+                state="Score : " + str(somme_tableau),
+                start=TEMPS_DEBUT,
+                large_image="logo",
+                large_text="Python-2048",
+                small_image=str(plus_grand_nombre),
+                small_text="Plus grand nombre : " + str(plus_grand_nombre),
+                buttons=[
+                    {"label": "GitHub", "url": "https://github.com/Ryse93/Python-2048"}
+                ],
+            )
+        except (PyPresenceException, OSError) as erreur:
+            # Discord a été fermé : on continue la partie sans lui
+            RPC_MODULE = False
+            print(f"Discord RPC désactivé : {erreur}")
 
     # On rappelle la fonction fonction_timer() après 1 seconde
     fenetre.after(1000, lambda: [fonction_timer(temps_seconde, timer_text)])
