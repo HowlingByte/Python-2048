@@ -38,8 +38,9 @@ def orient(row, direction):
 def test_move(direction, start, expected, expected_merge):
     """Every direction follows the same rules."""
     board = orient(start, direction)
-    _, merged = getattr(moves, direction)(board)
+    moved, merged = getattr(moves, direction)(board)
     assert board == orient(expected, direction)
+    assert moved is (start != expected)
     assert merged is expected_merge
 
 

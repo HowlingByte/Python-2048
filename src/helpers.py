@@ -1,98 +1,82 @@
 """
 helpers.py
-    Helper functions for the game.
+    Colors and helper functions shared by the windows.
     Author: Ryse93
 """
 
-# Import libraries
-import random
 import tkinter
+import tkinter.messagebox
+
 from PIL import Image, ImageTk
 
-from paths import TILES
+from paths import ICON, TILES
 
-## Colors
 # Gray
-GRAY1: str = "#505050"
-GRAY2: str = "#4D4D4D"
-GRAY3: str = "#3C3C3C"
-GRAY4: str = "#1E1E1E"
+GRAY1 = "#505050"
+GRAY2 = "#4D4D4D"
+GRAY3 = "#3C3C3C"
+GRAY4 = "#1E1E1E"
 # Blue
-BLUE1: str = "#1177BB"
-BLUE2: str = "#0E639C"
-BLUE3: str = "#094771"
+BLUE1 = "#1177BB"
+BLUE2 = "#0E639C"
+BLUE3 = "#094771"
 # Red
-RED: str = "#D71526"
+RED = "#D71526"
 # White
-WHITE: str = "#FFFFFF"
+WHITE = "#FFFFFF"
 
-## Variables
-BG_TEMP: str = GRAY3
-FG_TEMP: str = WHITE
-
-
-def random_tile() -> tuple[int, int]:
-    """Return two random integers between 0 and 3."""
-
-    random_x: int = random.randint(0, 3)  # Pick an integer between 0 and 3
-    random_y: int = random.randint(0, 3)  # Pick an integer between 0 and 3
-    return random_x, random_y  # Return both integers
+# Image size for each tile size, leaving a gap between the tiles
+IMAGE_SIZES = {200: 189, 150: 139, 100: 95}
 
 
-def load_tile_image(value: int, size: int) -> ImageTk.PhotoImage:
+def load_tile_image(value: int, tile_size: int) -> ImageTk.PhotoImage:
     """Return the image of the tile with the given value, resized for the window."""
-
-    # Open the image
-    image = Image.open(TILES / f"{value}.png")
-
-    if size == 200:
-        size = 189
-    elif size == 150:
-        size = 139
-    elif size == 100:
-        size = 95
-
-    # Resize the image
-    resized_image = image.resize((size, size))
-
-    # Return the image
-    return ImageTk.PhotoImage(resized_image)
+    size = IMAGE_SIZES.get(tile_size, tile_size)
+    with Image.open(TILES / f"{value}.png") as image:
+        return ImageTk.PhotoImage(image.resize((size, size)))
 
 
-def enter_close_button(event: tkinter.Event) -> None:
-    """Change the close button color when the mouse enters it."""
-    global BG_TEMP # pylint: disable=global-statement
-    global FG_TEMP # pylint: disable=global-statement
-    BG_TEMP = event.widget["bg"]
-    FG_TEMP = event.widget["fg"]
-    event.widget.configure(bg=RED, fg=WHITE)  # Change the button color
+def load_title_icon() -> ImageTk.PhotoImage:
+    """Return the small icon shown in the title bars."""
+    with Image.open(ICON) as image:
+        return ImageTk.PhotoImage(image.resize((16, 16)))
 
 
-def leave_close_button(event: tkinter.Event) -> None:
-    """Change the close button color when the mouse leaves it."""
-    event.widget.configure(bg=BG_TEMP, fg=FG_TEMP)  # Change the button color
+def add_hover(widget: tkinter.Widget, color: str) -> None:
+    """Change the widget background while the mouse is over it."""
+    normal = {}
+
+    def enter(_event):
+        normal.update(bg=widget["bg"], fg=widget["fg"])
+        widget.configure(bg=color, fg=WHITE)
+
+    def leave(_event):
+        widget.configure(**normal)
+
+    widget.bind("<Enter>", enter)
+    widget.bind("<Leave>", leave)
 
 
-def enter_minimize_button(event: tkinter.Event) -> None:
-    """Change the minimize button color when the mouse enters it."""
-    global BG_TEMP # pylint: disable=global-statement
-    global FG_TEMP # pylint: disable=global-statement
-    BG_TEMP = event.widget["bg"]
-    FG_TEMP = event.widget["fg"]
-    event.widget.configure(bg=GRAY1, fg=WHITE)  # Change the button color
+def make_draggable(window: tkinter.Wm, *widgets: tkinter.Widget) -> None:
+    """Let the player move the window by dragging any of the widgets."""
+    offset = {"x": 0, "y": 0}
+
+    def start(event):
+        offset["x"] = event.x_root - window.winfo_x()
+        offset["y"] = event.y_root - window.winfo_y()
+
+    def drag(event):
+        window.geometry(f"+{event.x_root - offset['x']}+{event.y_root - offset['y']}")
+
+    for widget in widgets:
+        widget.bind("<ButtonPress-1>", start)
+        widget.bind("<B1-Motion>", drag)
 
 
-def leave_minimize_button(event):
-    """Change the minimize button color when the mouse leaves it."""
-
-    event.widget.configure(bg=BG_TEMP, fg=FG_TEMP)  # Change the button color
-
-
-def enter_button(event):
-    """Change the button color when the mouse enters it."""
-    event.widget.configure(bg=BLUE1, fg=WHITE)  # Change the button color
-
-
-def leave_button(event):
-    """Change the button color when the mouse leaves it."""
-    event.widget.configure(bg=BLUE2, fg=WHITE)  # Change the button color
+def show_about() -> None:
+    """Show the about dialog."""
+    tkinter.messagebox.showinfo(
+        "À propos",
+        "Python-2048\n\nCréé par :\n\n- Ryse93\n\nVersion : 10.0 (S10)",
+        icon="info",
+    )

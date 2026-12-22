@@ -4,161 +4,58 @@ moves.py
     Author: Ahhj93
 """
 
-def left(board: list) -> tuple[bool, bool]:
-    """
-    Move tiles left and merge equal neighbors, in place.
+SIZE = 4
 
-    Return (moved, merged). moved can be True even if no tile changed place,
-    because shifting empty cells counts.
-    """
+ROWS = [[(row, col) for col in range(SIZE)] for row in range(SIZE)]
+COLUMNS = [[(row, col) for row in range(SIZE)] for col in range(SIZE)]
 
+
+def _slide(line: list[int]) -> tuple[list[int], bool]:
+    """Slide the tiles to the start of the line and merge equal neighbors once."""
+    tiles = [value for value in line if value]
+    result = []
     merged = False
+    while tiles:
+        value = tiles.pop(0)
+        if tiles and tiles[0] == value:
+            value += tiles.pop(0)
+            merged = True
+        result.append(value)
+    return result + [0] * (len(line) - len(result)), merged
+
+
+def _move(board: list[list[int]], lines) -> tuple[bool, bool]:
+    """Slide each line of (row, col) cells, in place, and return (moved, merged)."""
     moved = False
-
-    # Loop over each row
-    for i in range(4):
-        # Move tiles left
-        for _ in range(3):
-            for j in range(3, 0, -1):
-                if board[i][j - 1] == 0:
-                    board[i][j - 1] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-        # Merge tiles
-        for j in range(0, 3):
-            if board[i][j] == board[i][j + 1] and board[i][j] != 0:
-                board[i][j] = (board[i][j]) * 2
-                board[i][j + 1] = 0
-                merged = True
-
-        # Move tiles left
-        for _ in range(3):
-            for j in range(3, 0, -1):
-                if board[i][j - 1] == 0:
-                    board[i][j - 1] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-    # Return whether tiles moved and merged
+    merged = False
+    for cells in lines:
+        before = [board[row][col] for row, col in cells]
+        after, line_merged = _slide(before)
+        for (row, col), value in zip(cells, after):
+            board[row][col] = value
+        moved = moved or after != before
+        merged = merged or line_merged
     return moved, merged
 
 
-def up(board: list) -> tuple[bool, bool]:
-    """
-    Move tiles up and merge equal neighbors, in place.
-
-    Return (moved, merged). moved can be True even if no tile changed place,
-    because shifting empty cells counts.
-    """
-
-    moved = False
-    merged = False
-
-    # Loop over each column
-    for j in range(4):
-        # Move tiles up
-        for _ in range(3):
-            for i in range(3, 0, -1):
-                if board[i - 1][j] == 0:
-                    board[i - 1][j] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-        # Merge tiles
-        for i in range(0, 3):
-            if board[i][j] == board[i + 1][j] and board[i][j] != 0:
-                board[i][j] = (board[i][j]) * 2
-                board[i + 1][j] = 0
-                merged = True
-
-        # Move tiles up
-        for _ in range(3):
-            for i in range(3, 0, -1):
-                if board[i - 1][j] == 0:
-                    board[i - 1][j] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-    # Return whether tiles moved and merged
-    return moved, merged
+def left(board: list[list[int]]) -> tuple[bool, bool]:
+    """Move tiles left, in place. Return whether the board changed and tiles merged."""
+    return _move(board, ROWS)
 
 
-def right(board: list) -> tuple[bool, bool]:
-    """
-    Move tiles right and merge equal neighbors, in place.
-
-    Return (moved, merged). moved can be True even if no tile changed place,
-    because shifting empty cells counts.
-    """
-
-    moved = False
-    merged = False
-
-    # Loop over each row
-    for i in range(4):
-        # Move tiles right
-        for _ in range(3):
-            for j in range(0, 3):
-                if board[i][j + 1] == 0:
-                    board[i][j + 1] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-        # Merge tiles
-        for j in range(3, 0, -1):
-            if board[i][j] == board[i][j - 1] and board[i][j] != 0:
-                board[i][j] = (board[i][j]) * 2
-                board[i][j - 1] = 0
-                merged = True
-
-        # Move tiles right
-        for _ in range(3):
-            for j in range(0, 3):
-                if board[i][j + 1] == 0:
-                    board[i][j + 1] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-    # Return whether tiles moved and merged
-    return moved, merged
+def right(board: list[list[int]]) -> tuple[bool, bool]:
+    """Move tiles right, in place. Return whether the board changed and tiles merged."""
+    return _move(board, [cells[::-1] for cells in ROWS])
 
 
-def down(board: list) -> tuple[bool, bool]:
-    """
-    Move tiles down and merge equal neighbors, in place.
+def up(board: list[list[int]]) -> tuple[bool, bool]:
+    """Move tiles up, in place. Return whether the board changed and tiles merged."""
+    return _move(board, COLUMNS)
 
-    Return (moved, merged). moved can be True even if no tile changed place,
-    because shifting empty cells counts.
-    """
 
-    moved = False
-    merged = False
+def down(board: list[list[int]]) -> tuple[bool, bool]:
+    """Move tiles down, in place. Return whether the board changed and tiles merged."""
+    return _move(board, [cells[::-1] for cells in COLUMNS])
 
-    # Loop over each column
-    for j in range(4):
-        # Move tiles down
-        for _ in range(3):
-            for i in range(0, 3):
-                if board[i + 1][j] == 0:
-                    board[i + 1][j] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
 
-        # Merge tiles
-        for i in range(3, 0, -1):
-            if board[i][j] == board[i - 1][j] and board[i][j] != 0:
-                board[i][j] = (board[i][j]) * 2
-                board[i - 1][j] = 0
-                merged = True
-
-        # Move tiles right
-        for _ in range(3):
-            for i in range(0, 3):
-                if board[i + 1][j] == 0:
-                    board[i + 1][j] = board[i][j]
-                    board[i][j] = 0
-                    moved = True
-
-    # Return whether tiles moved and merged
-    return moved, merged
+DIRECTIONS = {"left": left, "right": right, "up": up, "down": down}
