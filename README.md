@@ -15,14 +15,29 @@ It's a school project, so it's not perfect. We are three students working on thi
 
 ## 🔧 Prerequisites
 
-* Windows (the window icon uses the `.ico` format, which Tkinter does not support on Linux)
-* Python 3.10 or later
+* Windows, Linux or macOS
+* Python 3.10 or later, with Tkinter:
+  * Windows, and macOS with the [python.org](https://www.python.org/downloads/) installer: already included
+  * Debian and Ubuntu: `sudo apt install python3-tk python3-venv`
+  * macOS with Homebrew: `brew install python-tk`
 
-Clone the repository and install the dependencies:
+Clone the repository:
 
 ```sh
 git clone https://github.com/HowlingByte/Python-2048.git
 cd Python-2048
+```
+
+On Linux and macOS, create a virtual environment and activate it. Activate it again each time you open a new terminal:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the dependencies:
+
+```sh
 python -m pip install -r requirements.txt
 ```
 
@@ -45,7 +60,13 @@ Choose a window size, then move the tiles:
 | Down      | ↓          | S                | 2              |
 | Right     | →          | D                | 6              |
 
-Your high score is saved in `record.txt`, which is created on the first run and ignored by Git.
+Your high score is saved in `high_score.json`, outside the project folder:
+
+| System  | Folder                                       |
+| ------- | -------------------------------------------- |
+| Windows | `%LOCALAPPDATA%\Python-2048`                 |
+| Linux   | `~/.local/share/Python-2048`                 |
+| macOS   | `~/Library/Application Support/Python-2048`  |
 
 To show your score on your Discord profile, open the Discord desktop app before starting the game. The game also works without Discord.
 
@@ -56,7 +77,7 @@ python -m pip install pytest
 python -m pytest
 ```
 
-A game window opens briefly during the tests. GitHub Actions runs them on Windows with Python 3.10 and 3.14.
+A game window opens briefly during the tests. GitHub Actions runs them on Windows, Linux and macOS with Python 3.10 and 3.14.
 
 ## 🤝 Contributing
 

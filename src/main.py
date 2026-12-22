@@ -20,24 +20,28 @@ from helpers import (
     GRAY2,
     GRAY3,
     GRAY4,
+    MACOS,
     RED,
     WHITE,
+    WINDOWS,
     add_hover,
     load_tile_image,
     load_title_icon,
     make_draggable,
+    set_window_icon,
     show_about,
 )
 from moves import SIZE
-from paths import AUDIO, ICON
+from paths import AUDIO
 from window_size import choose_tile_size
 
-# Windows virtual key codes: arrow key, letter (ZQSD) and numeric keypad
+# Lower case Tk key names: arrow key, letter (ZQSD), then numeric keypad, whose
+# names depend on the system and on Num Lock
 KEYS = {
-    "left": (37, 81, 100),
-    "up": (38, 90, 104),
-    "right": (39, 68, 102),
-    "down": (40, 83, 98),
+    "left": ("left", "q", "4", "kp_4", "kp_left"),
+    "up": ("up", "z", "8", "kp_8", "kp_up"),
+    "right": ("right", "d", "6", "kp_6", "kp_right"),
+    "down": ("down", "s", "2", "kp_2", "kp_down"),
 }
 KEY_DIRECTIONS = {key: direction for direction, keys in KEYS.items() for key in keys}
 
@@ -55,23 +59,29 @@ class GameWindow:
         self.playing = True  # False while a dialog is open
         self.tile_images = {}
 
-        # The hidden root window gives the game an icon in the taskbar
         self.root = tkinter.Tk()
-        self.root.attributes("-alpha", 0.0)
-        self.root.iconbitmap(str(ICON))
-        self.root.title("2048")
-
-        self.window = tkinter.Toplevel(self.root)
-        self.window.iconbitmap(str(ICON))
-        self.window.title("2048")
+        if WINDOWS:
+            # Without the Windows title bar, the window has no taskbar icon:
+            # the invisible root window provides it
+            self.root.attributes("-alpha", 0.0)
+            self.window = tkinter.Toplevel(self.root)
+            self.window.geometry("+0+0")
+            self.window.overrideredirect(True)
+        else:
+            self.window = self.root
+        for window in {self.root, self.window}:
+            set_window_icon(window)
+            window.title("2048")
         self.window.resizable(False, False)
-        self.window.geometry("+0+0")
-        self.window.overrideredirect(True)  # Remove the Windows title bar
 
         self.sound_enabled = tkinter.BooleanVar(value=True)
         self.toggle_sound()
 
-        self._create_title_bar()
+        # Widgets whose colors follow the focus of the title bar
+        self.bar_widgets = []
+        self.bar_text_widgets = []
+        if WINDOWS:
+            self._create_title_bar()
         self._create_menu()
         self._create_information()
         self._create_tiles()
@@ -106,6 +116,16 @@ class GameWindow:
         self.icon_label.grid(row=0, column=0, padx=5, pady=5)
 
         make_draggable(self.window, self.title_bar, self.title_label, self.icon_label)
+        self.bar_widgets += [
+            self.title_bar,
+            self.window_buttons_frame,
+            self.icon_label,
+        ]
+        self.bar_text_widgets += [
+            self.title_label,
+            self.close_button,
+            self.minimize_button,
+        ]
 
     def _create_window_button(self, text, command, color, column) -> tkinter.Button:
         """Create a button of the title bar."""
@@ -125,16 +145,21 @@ class GameWindow:
         return button
 
     def _create_menu(self) -> None:
-        """Create the menu of the title bar."""
-        self.menu = tkinter.Menubutton(
-            self.title_bar,
-            text="Menu",
-            bg=GRAY3,
-            activebackground=GRAY1,
-            activeforeground=WHITE,
-            foreground=WHITE,
-        )
-        self.menu.grid(row=0, column=1)
+        """Create the menu: in the custom title bar on Windows, in a menu bar elsewhere."""
+        if WINDOWS:
+            self.menu = tkinter.Menubutton(
+                self.title_bar,
+                text="Menu",
+                bg=GRAY3,
+                activebackground=GRAY1,
+                activeforeground=WHITE,
+                foreground=WHITE,
+            )
+            self.menu.grid(row=0, column=1)
+            self.bar_text_widgets.append(self.menu)
+        else:
+            self.menu = tkinter.Menu(self.window)
+            self.window.configure(menu=self.menu)
 
         self.dropdown_menu = tkinter.Menu(
             self.menu,
@@ -155,7 +180,12 @@ class GameWindow:
         self.dropdown_menu.add_command(label="Quitter", command=self.ask_quit)
         self.dropdown_menu.add_separator()
         self.dropdown_menu.add_command(label="À propos", command=show_about)
-        self.menu.configure(menu=self.dropdown_menu)
+        self.bar_text_widgets.append(self.dropdown_menu)
+
+        if WINDOWS:
+            self.menu.configure(menu=self.dropdown_menu)
+        else:
+            self.menu.add_cascade(label="Menu", menu=self.dropdown_menu)
 
     def _create_information(self) -> None:
         """Create the high score, move count, score and timer labels."""
@@ -200,28 +230,25 @@ class GameWindow:
         self.window.bind_all("<KeyRelease>", self.on_key_release)
         signal.signal(signal.SIGINT, lambda *_args: self.quit())
 
-        # The game window follows its taskbar icon
-        self.root.bind("<Unmap>", lambda _event: self.window.withdraw())
-        self.root.bind("<Map>", lambda _event: self.window.deiconify())
+        if WINDOWS:
+            # The game window follows its taskbar icon
+            self.root.bind("<Unmap>", lambda _event: self.window.withdraw())
+            self.root.bind("<Map>", lambda _event: self.window.deiconify())
+            self.root.bind("<FocusIn>", self.on_root_focus)
+            self.root.bind("<FocusOut>", self.on_focus_out)
+        elif MACOS:
+            self.window.createcommand("::tk::mac::Quit", self.ask_quit)  # Cmd+Q
 
         self.window.focus_force()
         self.window.lift()
-        self.root.bind("<FocusIn>", self.on_root_focus)
-        self.root.bind("<FocusOut>", self.on_focus_out)
         self.window.bind("<FocusIn>", self.on_focus_in)
         self.window.bind("<FocusOut>", self.on_focus_out)
 
     def _set_colors(self, bar: str, background: str, text: str) -> None:
         """Set the colors of the title bar, the background and the text."""
-        for widget in (self.title_bar, self.window_buttons_frame, self.icon_label):
+        for widget in self.bar_widgets:
             widget.configure(bg=bar)
-        for widget in (
-            self.title_label,
-            self.close_button,
-            self.minimize_button,
-            self.menu,
-            self.dropdown_menu,
-        ):
+        for widget in self.bar_text_widgets:
             widget.configure(bg=bar, fg=text)
         for label in self.information_labels:
             label.configure(bg=background, fg=text)
@@ -301,7 +328,7 @@ class GameWindow:
 
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
-        direction = KEY_DIRECTIONS.get(event.keycode)
+        direction = KEY_DIRECTIONS.get(event.keysym.lower())
         if direction is None or not self.playing:
             return
 
@@ -354,7 +381,8 @@ class GameWindow:
 
     def minimize(self) -> None:
         """Minimize the game to the taskbar."""
-        self.window.withdraw()
+        if WINDOWS:
+            self.window.withdraw()
         self.root.iconify()
 
     def ask_quit(self) -> None:

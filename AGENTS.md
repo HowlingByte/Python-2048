@@ -10,11 +10,11 @@ Run everything from the repository root.
 python -m pip install -r requirements.txt pytest flake8     # install
 python src/main.py                                          # run the game (blocks until the window is closed)
 python -m pytest                                            # all tests
-python -m pytest tests/test_moves.py tests/test_game.py     # game rules only, no window
-python -m flake8 . --select=E9,F63,F7,F82 --show-source     # blocking lint
+python -m pytest --ignore=tests/test_window.py              # unit tests only, no window
+python -m flake8 src tests --select=E9,F63,F7,F82 --show-source  # blocking lint
 ```
 
-Run the lint and all the tests before you say a change is done. `tests/test_window.py` opens a real window for a few seconds and is skipped outside Windows, so a pass on Linux or macOS does not show that the game starts.
+Run the lint and all the tests before you say a change is done. `tests/test_window.py` opens a real window for a few seconds. On a Linux machine with no screen, run the tests with `xvfb-run -a`.
 
 ## Layout
 
@@ -39,11 +39,11 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * **The functions in `src/moves.py` modify the board in place** and return `(moved, merged)`. `moved` tells whether the board changed.
 * **Take file paths from `src/paths.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code.
 * **The smoke test drives `GameWindow` directly**, through its methods and attributes. If you rename one, check `tests/test_window.py`.
-* **Key codes in `KEYS` (`src/main.py`) are Windows virtual key codes.** They differ on other systems.
+* **The game runs on Windows, Linux and macOS.** Use `WINDOWS` and `MACOS` from `src/helpers.py` for the differences: only Windows has the custom title bar, `.ico` icons and an invisible root window, and macOS ignores the colors of buttons. Read keys with `event.keysym`, because key codes change between systems.
 * **Discord is optional.** The game must start and keep running when Discord is missing or closes mid-game. Keep the error handling in `DiscordStatus`.
 * **Keep `find_discord()` in `src/discord_status.py`.** It replaces the Discord detection of pypresence on Windows, which can miss a running Discord because `os.path.exists()` can return `False` for an existing pipe.
 * **pygame depends on the Python version**: `pygame` below 3.14, `pygame-ce` from 3.14. Both provide the `pygame` module, so never install them together. Code must work with both, and with Python 3.10.
-* **`record.txt` is the player's own high score.** It is ignored by Git. Don't commit, reset or delete it. The game creates it when it is missing.
+* **The high score is the player's own data.** `user_data_folder()` in `src/paths.py` gives its folder on each system. Don't reset or delete it, and replace `paths.HIGH_SCORE_FILE` in tests that run the game.
 
 ## Conventions
 

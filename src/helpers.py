@@ -4,12 +4,16 @@ helpers.py
     Author: Ryse93
 """
 
+import sys
 import tkinter
 import tkinter.messagebox
 
 from PIL import Image, ImageTk
 
-from paths import ICON, TILES
+from paths import ICON, LOGO, TILES
+
+WINDOWS = sys.platform == "win32"
+MACOS = sys.platform == "darwin"
 
 # Gray
 GRAY1 = "#505050"
@@ -34,6 +38,15 @@ def load_tile_image(value: int, tile_size: int) -> ImageTk.PhotoImage:
     size = IMAGE_SIZES.get(tile_size, tile_size)
     with Image.open(TILES / f"{value}.png") as image:
         return ImageTk.PhotoImage(image.resize((size, size)))
+
+
+def set_window_icon(window: tkinter.Wm) -> None:
+    """Set the icon of the window and of its taskbar entry."""
+    if WINDOWS:
+        window.iconbitmap(str(ICON))
+    else:  # Only Windows supports .ico files
+        window.icon_image = tkinter.PhotoImage(file=str(LOGO), master=window)
+        window.iconphoto(True, window.icon_image)
 
 
 def load_title_icon() -> ImageTk.PhotoImage:

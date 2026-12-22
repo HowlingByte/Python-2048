@@ -24,13 +24,13 @@ jobs:
       - run: flake8 . --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
   tests:
-    name: Python ${{ matrix.python-version }}
-    # Windows: the game uses an .ico icon, which tkinter rejects on Linux
-    runs-on: windows-latest
+    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
+        os: [windows, ubuntu, macos]
         # 3.10 installs pygame, 3.14 installs pygame-ce
         python-version: ["3.10", "3.14"]
     steps:
@@ -40,4 +40,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - run: python -m pip install -r requirements.txt pytest
-      - run: python -m pytest -v
+      # The Linux runner has no screen: Xvfb provides a virtual one
+      - run: ${{ matrix.os == 'ubuntu' && 'xvfb-run -a' || '' }} python -m pytest -v
