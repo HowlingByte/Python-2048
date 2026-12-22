@@ -345,9 +345,11 @@ def afficher_jeu():
     sommeTableauVar.set(f"  Score : {somme_tableau}")
 
     # Afficher le record
-    fichier_lire = open("record.txt", "r", encoding="utf-8")
-    record = int(fichier_lire.read())
-    fichier_lire.close()
+    try:
+        with open("record.txt", "r", encoding="utf-8") as fichier_lire:
+            record = int(fichier_lire.read())
+    except FileNotFoundError:  # Première partie : pas encore de record
+        record = 0
     if somme_tableau > record:
         fichier_ecrire = open("record.txt", "w", encoding="utf-8")
         fichier_ecrire.write(str(somme_tableau))

@@ -37,8 +37,8 @@ def jouer(fenetre, n=0):
         jeu["appuyer"](types.SimpleNamespace(keycode=touche))
     assert jeu["NB_DEPLACEMENT"] > 0
     assert jeu["RPC_MODULE"] is False
-    # Laisse le timer se relancer au moins une fois
-    fenetre.after(1500, fenetre.quit)
+    # Le timer affiche la valeur du tour précédent : il faut deux tours
+    fenetre.after(3000, fenetre.quit)
     fenetre.tk.mainloop(n)
     assert jeu["timer"].get().strip() != "Timer : 00:00"
     print("PARTIE OK", flush=True)
@@ -61,7 +61,7 @@ def test_partie(tmp_path, monkeypatch, cas):
             shutil.copy(fichier, tmp_path)
     for dossier in ("audio", "cases"):
         shutil.copytree(RACINE / dossier, tmp_path / dossier)
-    (tmp_path / "record.txt").write_text("0", encoding="utf-8")
+    # Pas de record.txt : le jeu doit le créer
 
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
