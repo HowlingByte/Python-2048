@@ -15,25 +15,20 @@ import high_score
 from discord_status import DiscordStatus
 from game import Game
 from helpers import (
-    BLUE3,
     GRAY1,
     GRAY2,
     GRAY3,
     GRAY4,
     MACOS,
-    RED,
     WHITE,
-    WINDOWS,
-    add_hover,
+    create_menu,
     load_tile_image,
-    load_title_icon,
-    make_draggable,
     set_window_icon,
     show_about,
+    use_dark_title_bar,
 )
 from moves import SIZE
 from paths import AUDIO
-from window_size import choose_tile_size
 
 # Lower case Tk key names: arrow key, letter (ZQSD), then numeric keypad, whose
 # names depend on the system and on Num Lock
@@ -45,129 +40,50 @@ KEYS = {
 }
 KEY_DIRECTIONS = {key: direction for direction, keys in KEYS.items() for key in keys}
 
-FIRST_TILE_ROW = 6  # The rows above hold the title bar and the game information
+BOARD_ROW = 5  # The rows above hold the menu and the game information
+DEFAULT_TILE_SIZE = 150
+MIN_TILE_SIZE = 75
 
 
 class GameWindow:
     """Main window of the game."""
 
-    def __init__(self, tile_size: int):
-        self.tile_size = tile_size
+    def __init__(self):
+        self.tile_size = DEFAULT_TILE_SIZE
         self.game = Game()
         self.high_score = high_score.load()
         self.discord = DiscordStatus()
         self.playing = True  # False while a dialog is open
         self.tile_images = {}
+        self.resize_job = None  # Pending update of the tile size
 
-        self.root = tkinter.Tk()
-        if WINDOWS:
-            # Without the Windows title bar, the window has no taskbar icon:
-            # the invisible root window provides it
-            self.root.attributes("-alpha", 0.0)
-            self.window = tkinter.Toplevel(self.root)
-            self.window.geometry("+0+0")
-            self.window.overrideredirect(True)
-        else:
-            self.window = self.root
-        for window in {self.root, self.window}:
-            set_window_icon(window)
-            window.title("2048")
-        self.window.resizable(False, False)
+        self.window = tkinter.Tk()
+        self.window.withdraw()  # Hidden until it is ready
+        set_window_icon(self.window)
+        self.window.title("2048")
+        use_dark_title_bar(self.window)
 
         self.sound_enabled = tkinter.BooleanVar(value=True)
         self.toggle_sound()
 
-        # Widgets whose colors follow the focus of the title bar
-        self.bar_widgets = []
-        self.bar_text_widgets = []
-        if WINDOWS:
-            self._create_title_bar()
         self._create_menu()
         self._create_information()
         self._create_tiles()
+        self._set_initial_size()
         self._bind_events()
 
         self.refresh()
         self.update_timer()
+        self.window.deiconify()
+        self.window.focus_force()
 
     # Interface
 
-    def _create_title_bar(self) -> None:
-        """Create the custom title bar replacing the Windows one."""
-        self.title_bar = tkinter.Frame(self.window, bg=GRAY3, borderwidth=1)
-        self.title_bar.grid(row=0, columnspan=SIZE, sticky="nsew")
-
-        self.title_label = tkinter.Label(
-            self.window, text="  2048", bg=GRAY3, fg=WHITE
-        )
-        self.title_label.grid(row=0, column=1, columnspan=2)
-
-        self.window_buttons_frame = tkinter.Frame(self.window, bg=GRAY3, borderwidth=2)
-        self.window_buttons_frame.grid(row=0, columnspan=SIZE, sticky="ne")
-        self.minimize_button = self._create_window_button(
-            "    —    ", self.minimize, GRAY1, column=0
-        )
-        self.close_button = self._create_window_button(
-            "    X    ", self.ask_quit, RED, column=1
-        )
-
-        self.icon = load_title_icon()
-        self.icon_label = tkinter.Label(self.title_bar, image=self.icon, bg=GRAY3)
-        self.icon_label.grid(row=0, column=0, padx=5, pady=5)
-
-        make_draggable(self.window, self.title_bar, self.title_label, self.icon_label)
-        self.bar_widgets += [
-            self.title_bar,
-            self.window_buttons_frame,
-            self.icon_label,
-        ]
-        self.bar_text_widgets += [
-            self.title_label,
-            self.close_button,
-            self.minimize_button,
-        ]
-
-    def _create_window_button(self, text, command, color, column) -> tkinter.Button:
-        """Create a button of the title bar."""
-        button = tkinter.Button(
-            self.window_buttons_frame,
-            text=text,
-            command=command,
-            bg=GRAY3,
-            fg=WHITE,
-            activebackground=color,
-            activeforeground=WHITE,
-            borderwidth=0,
-            font=("Arial", 12),
-        )
-        button.grid(row=0, column=column, sticky="ne")
-        add_hover(button, color)
-        return button
-
     def _create_menu(self) -> None:
-        """Create the menu: in the custom title bar on Windows, in a menu bar elsewhere."""
-        if WINDOWS:
-            self.menu = tkinter.Menubutton(
-                self.title_bar,
-                text="Menu",
-                bg=GRAY3,
-                activebackground=GRAY1,
-                activeforeground=WHITE,
-                foreground=WHITE,
-            )
-            self.menu.grid(row=0, column=1)
-            self.bar_text_widgets.append(self.menu)
-        else:
-            self.menu = tkinter.Menu(self.window)
-            self.window.configure(menu=self.menu)
-
-        self.dropdown_menu = tkinter.Menu(
-            self.menu,
-            background=GRAY2,
-            foreground=WHITE,
-            tearoff=0,
-            activebackground=BLUE3,
-        )
+        """Create the menu."""
+        self.dropdown_menu, self.menu_bar = create_menu(self.window)
+        if self.menu_bar:
+            self.menu_bar.grid(row=0, columnspan=SIZE, sticky="ew")
         self.dropdown_menu.add_checkbutton(
             label="Son", variable=self.sound_enabled, command=self.toggle_sound
         )
@@ -180,12 +96,6 @@ class GameWindow:
         self.dropdown_menu.add_command(label="Quitter", command=self.ask_quit)
         self.dropdown_menu.add_separator()
         self.dropdown_menu.add_command(label="À propos", command=show_about)
-        self.bar_text_widgets.append(self.dropdown_menu)
-
-        if WINDOWS:
-            self.menu.configure(menu=self.dropdown_menu)
-        else:
-            self.menu.add_cascade(label="Menu", menu=self.dropdown_menu)
 
     def _create_information(self) -> None:
         """Create the high score, move count, score and timer labels."""
@@ -201,7 +111,7 @@ class GameWindow:
             self.score_text,
             self.timer_text,
         )
-        for row, text in enumerate(texts, start=2):
+        for row, text in enumerate(texts, start=1):
             label = tkinter.Label(
                 self.window,
                 textvariable=text,
@@ -215,14 +125,41 @@ class GameWindow:
     def _create_tiles(self) -> None:
         """Create the grid of tiles."""
         self.window.configure(background=GRAY2)
+        # The board stays centered in the space left by the rows above
+        self.board_frame = tkinter.Frame(self.window, bg=GRAY2)
+        self.board_frame.grid(row=BOARD_ROW, columnspan=SIZE)
+        self.window.grid_rowconfigure(BOARD_ROW, weight=1)
+        for col in range(SIZE):
+            self.window.grid_columnconfigure(col, weight=1, uniform="column")
+
         self.tile_labels = []
         for row in range(SIZE):
-            self.window.grid_columnconfigure(row, minsize=self.tile_size)
-            self.window.grid_rowconfigure(row + FIRST_TILE_ROW, minsize=self.tile_size)
-            labels = [tkinter.Label(self.window, bg=GRAY2) for _ in range(SIZE)]
+            labels = [
+                tkinter.Label(self.board_frame, bg=GRAY2, borderwidth=0)
+                for _ in range(SIZE)
+            ]
             for col, label in enumerate(labels):
-                label.grid(row=row + FIRST_TILE_ROW, column=col)
+                label.grid(row=row, column=col)
             self.tile_labels.append(labels)
+
+    def _resize_cells(self) -> None:
+        """Apply the tile size to the grid."""
+        for index in range(SIZE):
+            self.board_frame.grid_columnconfigure(index, minsize=self.tile_size)
+            self.board_frame.grid_rowconfigure(index, minsize=self.tile_size)
+
+    def _set_initial_size(self) -> None:
+        """Give the window its default size, or a smaller one on a small screen."""
+        self.window.update_idletasks()
+        # Keep some space for the title bar and the taskbar
+        available_height = int(self.window.winfo_screenheight() * 0.85)
+        largest = (available_height - self.header_height()) // SIZE
+        self.tile_size = max(MIN_TILE_SIZE, min(DEFAULT_TILE_SIZE, largest))
+        self._resize_cells()
+
+        self.window.minsize(*self.window_size(MIN_TILE_SIZE))
+        width, height = self.window_size(self.tile_size)
+        self.window.geometry(f"{width}x{height}")
 
     def _bind_events(self) -> None:
         """Connect the window events to the game."""
@@ -230,29 +167,22 @@ class GameWindow:
         self.window.bind_all("<KeyRelease>", self.on_key_release)
         signal.signal(signal.SIGINT, lambda *_args: self.quit())
 
-        if WINDOWS:
-            # The game window follows its taskbar icon
-            self.root.bind("<Unmap>", lambda _event: self.window.withdraw())
-            self.root.bind("<Map>", lambda _event: self.window.deiconify())
-            self.root.bind("<FocusIn>", self.on_root_focus)
-            self.root.bind("<FocusOut>", self.on_focus_out)
-        elif MACOS:
+        if MACOS:
             self.window.createcommand("::tk::mac::Quit", self.ask_quit)  # Cmd+Q
 
-        self.window.focus_force()
-        self.window.lift()
+        self.window.bind("<Configure>", self.on_configure)
         self.window.bind("<FocusIn>", self.on_focus_in)
         self.window.bind("<FocusOut>", self.on_focus_out)
 
     def _set_colors(self, bar: str, background: str, text: str) -> None:
-        """Set the colors of the title bar, the background and the text."""
-        for widget in self.bar_widgets:
-            widget.configure(bg=bar)
-        for widget in self.bar_text_widgets:
-            widget.configure(bg=bar, fg=text)
+        """Set the colors of the menu bar, the background and the text."""
+        if self.menu_bar:
+            self.menu_bar.configure(bg=bar)
+            for button in self.menu_bar.winfo_children():
+                button.configure(bg=bar, fg=text)
         for label in self.information_labels:
             label.configure(bg=background, fg=text)
-        for widget in (self.window, *sum(self.tile_labels, [])):
+        for widget in (self.window, self.board_frame, *sum(self.tile_labels, [])):
             widget.configure(bg=background)
 
     # Display
@@ -265,9 +195,7 @@ class GameWindow:
 
     def refresh(self) -> None:
         """Update the tiles, the move count, the score and the high score."""
-        for labels, values in zip(self.tile_labels, self.game.board):
-            for label, value in zip(labels, values):
-                label.configure(image=self.tile_image(value))
+        self.refresh_tiles()
 
         score = self.game.score
         if score > self.high_score:
@@ -278,6 +206,12 @@ class GameWindow:
         self.move_count_text.set(f"  Nombre de déplacements : {self.game.move_count}")
         self.score_text.set(f"  Score : {score}")
         self.refresh_timer()
+
+    def refresh_tiles(self) -> None:
+        """Update the images of the tiles."""
+        for labels, values in zip(self.tile_labels, self.game.board):
+            for label, value in zip(labels, values):
+                label.configure(image=self.tile_image(value))
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
@@ -291,6 +225,38 @@ class GameWindow:
             self.game.score, self.game.largest_tile, self.game.start_time
         )
         self.window.after(1000, self.update_timer)
+
+    # Size
+
+    def header_height(self) -> int:
+        """Return the height of the rows above the board."""
+        return self.window.grid_bbox(0, 0, SIZE - 1, BOARD_ROW - 1)[3]
+
+    def window_size(self, tile_size: int) -> tuple[int, int]:
+        """Return the width and height of a window that fits the board exactly."""
+        return SIZE * tile_size, self.header_height() + SIZE * tile_size
+
+    def on_configure(self, event) -> None:
+        """Plan an update of the tiles when the window size changes."""
+        # Many events arrive during a resize: update the tiles at most every 15 ms
+        if event.widget is self.window and self.resize_job is None:
+            self.resize_job = self.window.after(15, self.resize_tiles)
+
+    def resize_tiles(self) -> None:
+        """Give the tiles the largest size that fits in the window."""
+        self.resize_job = None
+        tile_size = max(
+            MIN_TILE_SIZE,
+            min(
+                self.window.winfo_width() // SIZE,
+                (self.window.winfo_height() - self.header_height()) // SIZE,
+            ),
+        )
+        if tile_size != self.tile_size:
+            self.tile_size = tile_size
+            self.tile_images.clear()
+            self._resize_cells()
+            self.refresh_tiles()
 
     # Sound
 
@@ -320,11 +286,6 @@ class GameWindow:
     def on_focus_out(self, _event) -> None:
         """Use darker colors when the window loses focus."""
         self._set_colors(bar=GRAY4, background=GRAY3, text=GRAY1)
-
-    def on_root_focus(self, event) -> None:
-        """Bring the game to the front when it is selected in the taskbar."""
-        self.window.lift()
-        self.on_focus_in(event)
 
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
@@ -381,9 +342,7 @@ class GameWindow:
 
     def minimize(self) -> None:
         """Minimize the game to the taskbar."""
-        if WINDOWS:
-            self.window.withdraw()
-        self.root.iconify()
+        self.window.iconify()
 
     def ask_quit(self) -> None:
         """Quit the game if the player confirms."""
@@ -402,8 +361,8 @@ class GameWindow:
 
 
 def main() -> None:
-    """Ask for the window size, then run the game."""
-    GameWindow(choose_tile_size()).run()
+    """Run the game."""
+    GameWindow().run()
 
 
 if __name__ == "__main__":

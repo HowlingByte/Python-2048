@@ -1,12 +1,14 @@
 """
 helpers.py
-    Colors and helper functions shared by the windows.
+    Colors and helper functions for the interface.
     Author: Ryse93
 """
 
+import ctypes
 import sys
 import tkinter
 import tkinter.messagebox
+from functools import lru_cache
 
 from PIL import Image, ImageTk
 
@@ -21,23 +23,25 @@ GRAY2 = "#4D4D4D"
 GRAY3 = "#3C3C3C"
 GRAY4 = "#1E1E1E"
 # Blue
-BLUE1 = "#1177BB"
-BLUE2 = "#0E639C"
-BLUE3 = "#094771"
-# Red
-RED = "#D71526"
+BLUE = "#094771"
 # White
 WHITE = "#FFFFFF"
 
-# Image size for each tile size, leaving a gap between the tiles
-IMAGE_SIZES = {200: 189, 150: 139, 100: 95}
+# Part of the tile covered by its image, leaving a gap between the tiles
+IMAGE_RATIO = 0.945
+
+
+@lru_cache(maxsize=None)
+def open_tile(value: int) -> Image.Image:
+    """Return the full size image of a tile, read from the disk only once."""
+    with Image.open(TILES / f"{value}.png") as image:
+        return image.copy()
 
 
 def load_tile_image(value: int, tile_size: int) -> ImageTk.PhotoImage:
     """Return the image of the tile with the given value, resized for the window."""
-    size = IMAGE_SIZES.get(tile_size, tile_size)
-    with Image.open(TILES / f"{value}.png") as image:
-        return ImageTk.PhotoImage(image.resize((size, size)))
+    size = round(tile_size * IMAGE_RATIO)
+    return ImageTk.PhotoImage(open_tile(value).resize((size, size)))
 
 
 def set_window_icon(window: tkinter.Wm) -> None:
@@ -49,41 +53,51 @@ def set_window_icon(window: tkinter.Wm) -> None:
         window.iconphoto(True, window.icon_image)
 
 
-def load_title_icon() -> ImageTk.PhotoImage:
-    """Return the small icon shown in the title bars."""
-    with Image.open(ICON) as image:
-        return ImageTk.PhotoImage(image.resize((16, 16)))
+def use_dark_title_bar(window: tkinter.Wm) -> None:
+    """Use the dark theme for the title bar. Only needed on Windows 10 and 11."""
+    if not WINDOWS:
+        return
+    use_immersive_dark_mode = 20  # DWMWA_USE_IMMERSIVE_DARK_MODE in the Windows API
+    enabled = ctypes.c_int(1)
+    window.update_idletasks()  # The system window must exist
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(
+        ctypes.c_void_p(int(window.wm_frame(), 16)),
+        use_immersive_dark_mode,
+        ctypes.byref(enabled),
+        ctypes.sizeof(enabled),
+    )
 
 
-def add_hover(widget: tkinter.Widget, color: str) -> None:
-    """Change the widget background while the mouse is over it."""
-    normal = {}
+def create_menu(window: tkinter.Tk) -> tuple[tkinter.Menu, tkinter.Frame | None]:
+    """
+    Create an empty "Menu" menu.
 
-    def enter(_event):
-        normal.update(bg=widget["bg"], fg=widget["fg"])
-        widget.configure(bg=color, fg=WHITE)
+    Return it with the dark bar that holds it, which the caller must place at the
+    top of the window. There is no bar on macOS, where the system shows the menu.
+    """
+    if MACOS:
+        menu_bar = tkinter.Menu(window)
+        dropdown_menu = tkinter.Menu(menu_bar, tearoff=0)
+        menu_bar.add_cascade(label="Menu", menu=dropdown_menu)
+        window.configure(menu=menu_bar)
+        return dropdown_menu, None
 
-    def leave(_event):
-        widget.configure(**normal)
-
-    widget.bind("<Enter>", enter)
-    widget.bind("<Leave>", leave)
-
-
-def make_draggable(window: tkinter.Wm, *widgets: tkinter.Widget) -> None:
-    """Let the player move the window by dragging any of the widgets."""
-    offset = {"x": 0, "y": 0}
-
-    def start(event):
-        offset["x"] = event.x_root - window.winfo_x()
-        offset["y"] = event.y_root - window.winfo_y()
-
-    def drag(event):
-        window.geometry(f"+{event.x_root - offset['x']}+{event.y_root - offset['y']}")
-
-    for widget in widgets:
-        widget.bind("<ButtonPress-1>", start)
-        widget.bind("<B1-Motion>", drag)
+    # The system menu bar has no dark theme
+    menu_bar = tkinter.Frame(window, bg=GRAY3, borderwidth=3)
+    button = tkinter.Menubutton(
+        menu_bar,
+        text="Menu",
+        bg=GRAY3,
+        fg=WHITE,
+        activebackground=GRAY1,
+        activeforeground=WHITE,
+    )
+    button.pack(side="left")
+    dropdown_menu = tkinter.Menu(
+        button, bg=GRAY2, fg=WHITE, activebackground=BLUE, tearoff=0
+    )
+    button.configure(menu=dropdown_menu)
+    return dropdown_menu, menu_bar
 
 
 def show_about() -> None:

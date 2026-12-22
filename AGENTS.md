@@ -25,8 +25,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/moves.py`          | Move and merge rules                                              |
 | `src/high_score.py`     | Load and save the high score                                      |
 | `src/discord_status.py` | Discord Rich Presence                                             |
-| `src/window_size.py`    | Window size dialog shown before the game                          |
-| `src/helpers.py`        | Colors, images, button hover, window dragging and about dialog    |
+| `src/helpers.py`        | Colors, images, menu, dark title bar and about dialog             |
 | `src/paths.py`          | Paths to the assets and the high score file                       |
 | `assets/`               | Sounds (`audio/`), tiles (`tiles/`), icon and logo (`images/`)    |
 | `tests/`                | Unit tests for the rules and a smoke test that plays the real game |
@@ -39,7 +38,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * **The functions in `src/moves.py` modify the board in place** and return `(moved, merged)`. `moved` tells whether the board changed.
 * **Take file paths from `src/paths.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code.
 * **The smoke test drives `GameWindow` directly**, through its methods and attributes. If you rename one, check `tests/test_window.py`.
-* **The game runs on Windows, Linux and macOS.** Use `WINDOWS` and `MACOS` from `src/helpers.py` for the differences: only Windows has the custom title bar, `.ico` icons and an invisible root window, and macOS ignores the colors of buttons. Read keys with `event.keysym`, because key codes change between systems.
+* **The game runs on Windows, Linux and macOS.** Use `WINDOWS` and `MACOS` from `src/helpers.py` for the differences: `.ico` icons and the dark title bar only exist on Windows, and macOS shows the menu in its own menu bar. Read keys with `event.keysym`, because key codes change between systems.
 * **Discord is optional.** The game must start and keep running when Discord is missing or closes mid-game. Keep the error handling in `DiscordStatus`.
 * **Keep `find_discord()` in `src/discord_status.py`.** It replaces the Discord detection of pypresence on Windows, which can miss a running Discord because `os.path.exists()` can return `False` for an existing pipe.
 * **pygame depends on the Python version**: `pygame` below 3.14, `pygame-ce` from 3.14. Both provide the `pygame` module, so never install them together. Code must work with both, and with Python 3.10.

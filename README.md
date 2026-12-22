@@ -51,7 +51,7 @@ Run the game from the project folder:
 python src/main.py
 ```
 
-Choose a window size, then move the tiles:
+Move the tiles with the keyboard:
 
 | Direction | Arrow keys | Letters (AZERTY) | Numeric keypad |
 | --------- | ---------- | ---------------- | -------------- |
@@ -59,6 +59,8 @@ Choose a window size, then move the tiles:
 | Left      | ←          | Q                | 4              |
 | Down      | ↓          | S                | 2              |
 | Right     | →          | D                | 6              |
+
+You can resize the window at any time by dragging its edges: the tiles follow its size.
 
 Your high score is saved in `high_score.json`, outside the project folder:
 

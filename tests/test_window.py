@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Runs in another process, on a copy of the game
 SCRIPT = """
-import os, sys, tkinter, tkinter.messagebox, types, runpy
+import os, sys, time, tkinter, tkinter.messagebox, types, runpy
 CASE, SRC, USER_DATA = sys.argv[1:]
 sys.path.insert(0, SRC)
 import pathlib, paths
 # Keep the player's real high score out of the test
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
-import pypresence, window_size
+import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
 
 class FakeDiscord:
@@ -35,12 +35,15 @@ def tk_error(self, *args):
     os._exit(1)
 
 dialogs = []
-def answer_yes(title, message, **kwargs):
+def answer(title, message, **kwargs):
+    if title == "Quitter 2048":  # Someone closed the window during the test
+        return False
     dialogs.append(title)
     return True
 
 def play(window, n=0):
     ui = sys._getframe(1).f_locals["self"]
+    assert ui.tile_size <= 150
     press = lambda key: ui.on_key_release(types.SimpleNamespace(keysym=key))
     for key in ("a", "Left", "Z", "KP_6", "2"):  # "a" is not a game key
         press(key)
@@ -68,6 +71,15 @@ def play(window, n=0):
     ui.on_focus_out(None)
     ui.on_focus_in(None)
 
+    # The tiles take the largest size that fits in the window
+    for width, board_height, tile_size in ((500, 500, 125), (520, 400, 100)):
+        window.geometry(f"{width}x{ui.header_height() + board_height}")
+        end = time.time() + 5
+        while ui.tile_size != tile_size and time.time() < end:
+            window.update()
+        assert ui.tile_size == tile_size
+        assert ui.tile_image(2).width() == round(tile_size * 0.945)
+
     window.after(2200, window.quit)
     window.tk.mainloop(n)
     assert ui.timer_text.get().strip() != "Timer : 00:00"
@@ -75,8 +87,7 @@ def play(window, n=0):
     os._exit(0)
 
 pypresence.Presence = FakeDiscord
-window_size.choose_tile_size = lambda: 100
-tkinter.messagebox.showinfo = tkinter.messagebox.askyesno = answer_yes
+tkinter.messagebox.showinfo = tkinter.messagebox.askyesno = answer
 tkinter.Misc.report_callback_exception = tk_error
 tkinter.Misc.mainloop = play
 runpy.run_path(os.path.join(SRC, "main.py"), run_name="__main__")
