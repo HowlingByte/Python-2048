@@ -24,9 +24,10 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/board_view.py`     | Canvas that draws and animates the tiles                          |
 | `src/game.py`           | State and rules of a game, with no interface code                 |
 | `src/moves.py`          | Move and merge rules                                              |
+| `src/menu.py`           | Dark menu on Windows and Linux, native menu on macOS              |
 | `src/high_score.py`     | Load and save the high score                                      |
 | `src/discord_status.py` | Discord Rich Presence                                             |
-| `src/helpers.py`        | Colors, images, menu, dark title bar and about dialog             |
+| `src/helpers.py`        | Colors, images, dark title bar, taskbar icon and about dialog     |
 | `src/paths.py`          | Paths to the assets and the high score file                       |
 | `assets/`               | Sounds (`audio/`), tiles (`tiles/`), icon and logo (`images/`)    |
 | `docs/`                 | Images for the README, not used by the game                       |

@@ -22,12 +22,12 @@ from helpers import (
     GRAY4,
     MACOS,
     WHITE,
-    create_menu,
     set_window_icon,
     show_about,
     use_dark_title_bar,
     use_own_taskbar_icon,
 )
+from menu import create_menu
 from moves import SIZE
 from paths import AUDIO
 
@@ -149,7 +149,7 @@ class GameWindow:
 
         self.window.bind("<Configure>", self.on_configure)
         self.window.bind("<FocusIn>", self.on_focus_in)
-        self.window.bind("<FocusOut>", self.on_focus_out)
+        self.window.bind("<FocusOut>", self.on_focus_out, add="+")
 
     def _set_colors(self, bar: str, background: str, text: str) -> None:
         """Set the colors of the menu bar, the background and the text."""

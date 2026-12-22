@@ -106,8 +106,20 @@ def play(window, n=0):
     assert dialogs[2:] == ["You lost"]
     assert ui.game.move_count == 0 and ui.playing
 
-    ui.sound_enabled.set(False)
-    ui.toggle_sound()
+    if ui.menu_bar:  # macOS has its own menu
+        menu = ui.dropdown_menu
+        menu.toggle()
+        window.update()
+        assert menu.is_open()
+        menu.items["Sound"].event_generate("<ButtonRelease-1>")
+        assert not menu.is_open()
+        assert not ui.sound_enabled.get()
+        menu.toggle()
+        view.event_generate("<Button-1>")  # A click elsewhere closes the menu
+        assert not menu.is_open()
+    else:
+        ui.sound_enabled.set(False)
+        ui.toggle_sound()
     ui.play_sound("move.mp3")
     ui.on_focus_out(None)
     assert view.background == view["bg"] == "#3C3C3C"

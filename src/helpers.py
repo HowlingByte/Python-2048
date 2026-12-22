@@ -84,38 +84,6 @@ def use_dark_title_bar(window: tkinter.Wm) -> None:
     )
 
 
-def create_menu(window: tkinter.Tk) -> tuple[tkinter.Menu, tkinter.Frame | None]:
-    """
-    Create an empty "Menu" menu.
-
-    Return it with the dark bar that holds it, which the caller must place at the
-    top of the window. There is no bar on macOS, where the system shows the menu.
-    """
-    if MACOS:
-        menu_bar = tkinter.Menu(window)
-        dropdown_menu = tkinter.Menu(menu_bar, tearoff=0)
-        menu_bar.add_cascade(label="Menu", menu=dropdown_menu)
-        window.configure(menu=menu_bar)
-        return dropdown_menu, None
-
-    # The system menu bar has no dark theme
-    menu_bar = tkinter.Frame(window, bg=GRAY3, borderwidth=3)
-    button = tkinter.Menubutton(
-        menu_bar,
-        text="Menu",
-        bg=GRAY3,
-        fg=WHITE,
-        activebackground=GRAY1,
-        activeforeground=WHITE,
-    )
-    button.pack(side="left")
-    dropdown_menu = tkinter.Menu(
-        button, bg=GRAY2, fg=WHITE, activebackground=BLUE, tearoff=0
-    )
-    button.configure(menu=dropdown_menu)
-    return dropdown_menu, menu_bar
-
-
 def show_about() -> None:
     """Show the about dialog."""
     tkinter.messagebox.showinfo(
