@@ -1,8 +1,10 @@
 """
 paths.py
-    Paths to the game files, valid from any working directory.
+    Paths to the game files and the player data, valid from any working directory.
 """
 
+import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -13,4 +15,17 @@ TILES = ASSETS / "tiles"
 ICON = ASSETS / "images" / "2048.ico"
 LOGO = ASSETS / "images" / "2048_logo.png"
 
-HIGH_SCORE_FILE = ROOT / "record.txt"
+
+def user_data_folder() -> Path:
+    """Return the folder for the player data, outside the game folder."""
+    home = Path.home()
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local"
+    elif sys.platform == "darwin":
+        base = home / "Library" / "Application Support"
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or home / ".local" / "share"
+    return Path(base) / "Python-2048"
+
+
+HIGH_SCORE_FILE = user_data_folder() / "high_score.json"

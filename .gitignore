@@ -1,4 +1,5 @@
 
 *.pyc
+.venv/
 record.txt
 .vscode/

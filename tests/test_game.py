@@ -71,10 +71,21 @@ def test_restart_resets_the_win(game):
     assert not game.is_won()
 
 
-@pytest.mark.parametrize("content, expected", [(None, 0), ("", 0), ("abc", 0), ("128", 128)])
+@pytest.mark.parametrize(
+    "content, expected",
+    [
+        (None, 0),
+        ("", 0),
+        ("abc", 0),
+        ("128", 0),
+        ("{}", 0),
+        ('{"high_score": null}', 0),
+        ('{"high_score": 128}', 128),
+    ],
+)
 def test_load_high_score(tmp_path, monkeypatch, content, expected):
     """A missing or invalid file counts as no high score."""
-    file = tmp_path / "record.txt"
+    file = tmp_path / "high_score.json"
     if content is not None:
         file.write_text(content, encoding="utf-8")
     monkeypatch.setattr(high_score, "HIGH_SCORE_FILE", file)
@@ -82,7 +93,8 @@ def test_load_high_score(tmp_path, monkeypatch, content, expected):
 
 
 def test_save_high_score(tmp_path, monkeypatch):
-    """A saved high score can be loaded again."""
-    monkeypatch.setattr(high_score, "HIGH_SCORE_FILE", tmp_path / "record.txt")
+    """A saved high score can be loaded again, even if its folder did not exist."""
+    file = tmp_path / "Python-2048" / "high_score.json"
+    monkeypatch.setattr(high_score, "HIGH_SCORE_FILE", file)
     high_score.save(256)
     assert high_score.load() == 256

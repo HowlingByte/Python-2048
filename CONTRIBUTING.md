@@ -18,7 +18,7 @@ python -m pip install pytest flake8
 4. Run the same checks as GitHub Actions:
 
    ```sh
-   python -m flake8 . --select=E9,F63,F7,F82 --show-source
+   python -m flake8 src tests --select=E9,F63,F7,F82 --show-source
    python -m pytest
    ```
 
@@ -65,9 +65,9 @@ docs: explain how to run the tests
 ```
 
 ```
-feat!: store the high score as JSON
+feat!: store the high score in SQLite
 
-BREAKING CHANGE: existing record.txt files are no longer read.
+BREAKING CHANGE: existing high_score.json files are no longer read.
 ```
 
 ## License
