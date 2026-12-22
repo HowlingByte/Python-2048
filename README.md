@@ -58,6 +58,10 @@ python -m pytest
 
 A game window opens briefly during the tests. GitHub Actions runs them on Windows with Python 3.10 and 3.14.
 
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks to run and the commit message format.
+
 ## 📝 License
 
 Distributed under the GPL-3.0 License. See [LICENSE](LICENSE) for more information.
