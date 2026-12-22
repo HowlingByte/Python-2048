@@ -21,6 +21,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | Path                    | Role                                                              |
 | ----------------------- | ----------------------------------------------------------------- |
 | `src/main.py`           | Main window: interface, events, sounds and dialogs                |
+| `src/board_view.py`     | Canvas that draws and animates the tiles                          |
 | `src/game.py`           | State and rules of a game, with no interface code                 |
 | `src/moves.py`          | Move and merge rules                                              |
 | `src/high_score.py`     | Load and save the high score                                      |
@@ -35,7 +36,9 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 ## Things to know
 
 * **Keep the rules out of the interface.** Put them in `src/game.py` or `src/moves.py`, where they can be tested without a window.
-* **The functions in `src/moves.py` modify the board in place** and return `(moved, merged)`. `moved` tells whether the board changed.
+* **The functions in `src/moves.py` modify the board in place** and return a `Move`, with the path of each tile for the animation. `Move.moved` tells whether the board changed.
+* **The board changes at once, the animation follows.** `BoardView.animate()` only draws, and calls `GameWindow.end_move()` when it ends. In tests, call `board_view.finish()` to skip it.
+* **Keep tile images opaque.** Tk draws transparent images about three times slower, which makes the animation jerky.
 * **Take file paths from `src/paths.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code.
 * **The smoke test drives `GameWindow` directly**, through its methods and attributes. If you rename one, check `tests/test_window.py`.
 * **The game runs on Windows, Linux and macOS.** Use `WINDOWS` and `MACOS` from `src/helpers.py` for the differences: `.ico` icons and the dark title bar only exist on Windows, and macOS shows the menu in its own menu bar. Read keys with `event.keysym`, because key codes change between systems.

@@ -48,15 +48,49 @@ def answer(title, message, **kwargs):
 def play(window, n=0):
     ui = sys._getframe(1).f_locals["self"]
     assert ui.tile_size <= 150
-    press = lambda key: ui.on_key_release(types.SimpleNamespace(keysym=key))
+    view = ui.board_view
+
+    def press(key):
+        ui.on_key_release(types.SimpleNamespace(keysym=key))
+        view.finish()
+
+    def wait_for(condition):
+        end = time.time() + 5
+        while not condition() and time.time() < end:
+            window.update()
+        assert condition()
+
     for key in ("a", "Left", "Z", "KP_6", "2"):  # "a" is not a game key
         press(key)
     assert 0 < ui.game.move_count <= 4
     assert not ui.discord.connected
 
+    # A move is animated: here, two tiles slide and merge
+    ui.game.board = [[0, 2, 0, 2]] + [[0] * 4 for _ in range(3)]
+    ui.on_key_release(types.SimpleNamespace(keysym="Left"))
+    assert view.job
+    assert len(view.find_withtag("tile")) == 2
+    wait_for(lambda: not view.job)
+    assert ui.game.board[0][0] == 4
+    centers = {tuple(view.coords(item)) for item in view.find_withtag("tile")}
+    assert len(centers) == 2 and view.center((0, 0)) in centers
+
+    # A key pressed during an animation is played at once
+    count = ui.game.move_count
+    ui.game.board = [[0, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    for key in ("Left", "Right"):
+        ui.on_key_release(types.SimpleNamespace(keysym=key))
+    assert ui.game.move_count == count + 2
+    view.finish()
+
+    # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues
     ui.game.board = [[1024, 1024, 0, 0]] + [[0] * 4 for _ in range(3)]
-    press("Left")
+    count = ui.game.move_count
+    ui.on_key_release(types.SimpleNamespace(keysym="Left"))
+    ui.on_key_release(types.SimpleNamespace(keysym="Right"))
+    assert ui.game.move_count == count + 1 and dialogs == []
+    view.finish()
     press("Right")
     assert dialogs == ["Gagné", "Continuer"]
     assert ui.game.largest_tile == 2048
@@ -73,16 +107,14 @@ def play(window, n=0):
     ui.toggle_sound()
     ui.play_sound("move.mp3")
     ui.on_focus_out(None)
+    assert view.background == view["bg"] == "#3C3C3C"
     ui.on_focus_in(None)
 
     # The tiles take the largest size that fits in the window
     for width, board_height, tile_size in ((500, 500, 125), (520, 400, 100)):
         window.geometry(f"{width}x{ui.header_height() + board_height}")
-        end = time.time() + 5
-        while ui.tile_size != tile_size and time.time() < end:
-            window.update()
-        assert ui.tile_size == tile_size
-        assert ui.tile_image(2).width() == round(tile_size * 0.945)
+        wait_for(lambda: ui.tile_size == tile_size)
+        assert view.tile_image(2).width() == round(tile_size * 0.945)
 
     window.after(2200, window.quit)
     window.tk.mainloop(n)

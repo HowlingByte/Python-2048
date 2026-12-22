@@ -35,7 +35,10 @@ def test_new_game(game):
 def test_play_adds_a_tile(game):
     """A move that changes the board adds a tile and is counted."""
     game.board = [[0, 0, 0, 2]] + [[0] * 4 for _ in range(3)]
-    assert game.play("left") == (True, False)
+    move = game.play("left")
+    assert move.moved
+    assert not move.merged_cells
+    assert game.board[move.new_cell[0]][move.new_cell[1]] == 2
     assert count_tiles(game) == 2
     assert game.move_count == 1
 
@@ -43,7 +46,9 @@ def test_play_adds_a_tile(game):
 def test_play_without_change(game):
     """A move that changes nothing adds no tile and is not counted."""
     game.board = [[2, 0, 0, 0]] + [[0] * 4 for _ in range(3)]
-    assert game.play("left") == (False, False)
+    move = game.play("left")
+    assert not move.moved
+    assert move.new_cell is None
     assert count_tiles(game) == 1
     assert game.move_count == 0
 
@@ -51,7 +56,9 @@ def test_play_without_change(game):
 def test_merge_on_full_board(game):
     """A merge on a full board also adds a tile and is counted."""
     game.board = [[2, 2, 4, 8]] + [list(row) for row in FULL_BOARD[1:]]
-    assert game.play("left") == (True, True)
+    move = game.play("left")
+    assert move.merged_cells == [(0, 0)]
+    assert move.new_cell == (0, 3)
     assert game.board[0] == [4, 4, 8, 2]
     assert game.move_count == 1
 

@@ -12,6 +12,7 @@ import tkinter.messagebox
 import pygame
 
 import high_score
+from board_view import BoardView
 from discord_status import DiscordStatus
 from game import Game
 from helpers import (
@@ -22,7 +23,6 @@ from helpers import (
     MACOS,
     WHITE,
     create_menu,
-    load_tile_image,
     set_window_icon,
     show_about,
     use_dark_title_bar,
@@ -53,8 +53,7 @@ class GameWindow:
         self.game = Game()
         self.high_score = high_score.load()
         self.discord = DiscordStatus()
-        self.playing = True  # False while a dialog is open
-        self.tile_images = {}
+        self.playing = True  # False from the last move until its dialog is closed
         self.resize_job = None  # Pending update of the tile size
 
         self.window = tkinter.Tk()
@@ -68,7 +67,7 @@ class GameWindow:
 
         self._create_menu()
         self._create_information()
-        self._create_tiles()
+        self._create_board()
         self._set_initial_size()
         self._bind_events()
 
@@ -83,7 +82,7 @@ class GameWindow:
         """Create the menu."""
         self.dropdown_menu, self.menu_bar = create_menu(self.window)
         if self.menu_bar:
-            self.menu_bar.grid(row=0, columnspan=SIZE, sticky="ew")
+            self.menu_bar.grid(row=0, sticky="ew")
         self.dropdown_menu.add_checkbutton(
             label="Son", variable=self.sound_enabled, command=self.toggle_sound
         )
@@ -119,34 +118,18 @@ class GameWindow:
                 fg=WHITE,
                 font=("Helvetica", 10, "bold"),
             )
-            label.grid(row=row, column=0, columnspan=SIZE, sticky="w")
+            label.grid(row=row, sticky="w")
             self.information_labels.append(label)
 
-    def _create_tiles(self) -> None:
-        """Create the grid of tiles."""
+    def _create_board(self) -> None:
+        """Create the board, centered in the space left by the rows above."""
         self.window.configure(background=GRAY2)
-        # The board stays centered in the space left by the rows above
-        self.board_frame = tkinter.Frame(self.window, bg=GRAY2)
-        self.board_frame.grid(row=BOARD_ROW, columnspan=SIZE)
         self.window.grid_rowconfigure(BOARD_ROW, weight=1)
-        for col in range(SIZE):
-            self.window.grid_columnconfigure(col, weight=1, uniform="column")
-
-        self.tile_labels = []
-        for row in range(SIZE):
-            labels = [
-                tkinter.Label(self.board_frame, bg=GRAY2, borderwidth=0)
-                for _ in range(SIZE)
-            ]
-            for col, label in enumerate(labels):
-                label.grid(row=row, column=col)
-            self.tile_labels.append(labels)
-
-    def _resize_cells(self) -> None:
-        """Apply the tile size to the grid."""
-        for index in range(SIZE):
-            self.board_frame.grid_columnconfigure(index, minsize=self.tile_size)
-            self.board_frame.grid_rowconfigure(index, minsize=self.tile_size)
+        self.window.grid_columnconfigure(0, weight=1)
+        self.board_view = BoardView(
+            self.window, self.game.board, self.tile_size, background=GRAY2
+        )
+        self.board_view.grid(row=BOARD_ROW)
 
     def _set_initial_size(self) -> None:
         """Give the window its default size, or a smaller one on a small screen."""
@@ -155,7 +138,7 @@ class GameWindow:
         available_height = int(self.window.winfo_screenheight() * 0.85)
         largest = (available_height - self.header_height()) // SIZE
         self.tile_size = max(MIN_TILE_SIZE, min(DEFAULT_TILE_SIZE, largest))
-        self._resize_cells()
+        self.board_view.set_tile_size(self.tile_size)
 
         self.window.minsize(*self.window_size(MIN_TILE_SIZE))
         width, height = self.window_size(self.tile_size)
@@ -182,21 +165,13 @@ class GameWindow:
                 button.configure(bg=bar, fg=text)
         for label in self.information_labels:
             label.configure(bg=background, fg=text)
-        for widget in (self.window, self.board_frame, *sum(self.tile_labels, [])):
-            widget.configure(bg=background)
+        self.window.configure(bg=background)
+        self.board_view.set_background(background)
 
     # Display
 
-    def tile_image(self, value: int):
-        """Return the image of a tile, loaded only once."""
-        if value not in self.tile_images:
-            self.tile_images[value] = load_tile_image(value, self.tile_size)
-        return self.tile_images[value]
-
     def refresh(self) -> None:
-        """Update the tiles, the move count, the score and the high score."""
-        self.refresh_tiles()
-
+        """Update the move count, the score and the high score."""
         score = self.game.score
         if score > self.high_score:
             self.high_score = score
@@ -206,12 +181,6 @@ class GameWindow:
         self.move_count_text.set(f"  Nombre de déplacements : {self.game.move_count}")
         self.score_text.set(f"  Score : {score}")
         self.refresh_timer()
-
-    def refresh_tiles(self) -> None:
-        """Update the images of the tiles."""
-        for labels, values in zip(self.tile_labels, self.game.board):
-            for label, value in zip(labels, values):
-                label.configure(image=self.tile_image(value))
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
@@ -230,7 +199,7 @@ class GameWindow:
 
     def header_height(self) -> int:
         """Return the height of the rows above the board."""
-        return self.window.grid_bbox(0, 0, SIZE - 1, BOARD_ROW - 1)[3]
+        return self.window.grid_bbox(0, 0, 0, BOARD_ROW - 1)[3]
 
     def window_size(self, tile_size: int) -> tuple[int, int]:
         """Return the width and height of a window that fits the board exactly."""
@@ -254,9 +223,7 @@ class GameWindow:
         )
         if tile_size != self.tile_size:
             self.tile_size = tile_size
-            self.tile_images.clear()
-            self._resize_cells()
-            self.refresh_tiles()
+            self.board_view.set_tile_size(tile_size)
 
     # Sound
 
@@ -293,21 +260,30 @@ class GameWindow:
         if direction is None or not self.playing:
             return
 
-        moved, merged = self.game.play(direction)
-        if not moved:
+        self.board_view.finish()  # Do not wait for the previous move
+        move = self.game.play(direction)
+        if not move.moved:
             return
-        self.play_sound("merge.mp3" if merged else "move.mp3")
+        self.play_sound("merge.mp3" if move.merged_cells else "move.mp3")
         self.refresh()
 
-        # No key is handled while the dialogs are open
-        self.playing = False
+        # After the last move, ignore the keys until the dialog is closed
+        self.playing = not (self.game.is_lost() or self.is_new_win())
+        self.board_view.animate(move, self.game.board, self.end_move)
+
+    def is_new_win(self) -> bool:
+        """Return whether the game is won and the player does not know it yet."""
+        return self.game.is_won() and not self.game.win_announced
+
+    def end_move(self) -> None:
+        """Check the end of the game, once the tiles have moved."""
         self.check_win()
         self.check_loss()
         self.playing = True
 
     def check_win(self) -> None:
         """Announce the win once per game and offer to continue."""
-        if self.game.win_announced or not self.game.is_won():
+        if not self.is_new_win():
             return
         self.game.win_announced = True
         self.play_sound("win.mp3")
@@ -333,6 +309,8 @@ class GameWindow:
     def restart(self) -> None:
         """Start a new game."""
         self.game.restart()
+        self.playing = True
+        self.board_view.show(self.game.board)
         self.refresh()
 
     def reset_high_score(self) -> None:

@@ -4,57 +4,82 @@ moves.py
     Author: Bryan-Sowanna Ing
 """
 
+from dataclasses import dataclass, field
+from typing import NamedTuple
+
 SIZE = 4
 
 ROWS = [[(row, col) for col in range(SIZE)] for row in range(SIZE)]
 COLUMNS = [[(row, col) for row in range(SIZE)] for col in range(SIZE)]
 
 
-def _slide(line: list[int]) -> tuple[list[int], bool]:
-    """Slide the tiles to the start of the line and merge equal neighbors once."""
-    tiles = [value for value in line if value]
-    result = []
-    merged = False
-    while tiles:
-        value = tiles.pop(0)
-        if tiles and tiles[0] == value:
-            value += tiles.pop(0)
-            merged = True
-        result.append(value)
-    return result + [0] * (len(line) - len(result)), merged
+class Slide(NamedTuple):
+    """Path of a tile during a move, with its value before any merge."""
+
+    start: tuple[int, int]
+    end: tuple[int, int]
+    value: int
 
 
-def _move(board: list[list[int]], lines) -> tuple[bool, bool]:
-    """Slide each line of (row, col) cells, in place, and return (moved, merged)."""
-    moved = False
-    merged = False
+@dataclass
+class Move:
+    """What happened to the tiles during a move."""
+
+    slides: list[Slide] = field(default_factory=list)
+    merged_cells: list[tuple[int, int]] = field(default_factory=list)
+    new_cell: tuple[int, int] | None = None  # Tile added after the move
+
+    @property
+    def moved(self) -> bool:
+        """Whether the board changed."""
+        return any(slide.start != slide.end for slide in self.slides)
+
+
+def _slide_line(board: list[list[int]], cells, move: Move) -> None:
+    """Slide the tiles to the first cells and merge equal neighbors once, in place."""
+    values = []
+    for start in cells:
+        value = board[start[0]][start[1]]
+        if value == 0:
+            continue
+        last_cell = cells[len(values) - 1]
+        if values and values[-1] == value and last_cell not in move.merged_cells:
+            values[-1] += value
+            move.merged_cells.append(last_cell)
+        else:
+            values.append(value)
+        move.slides.append(Slide(start, cells[len(values) - 1], value))
+
+    values += [0] * (len(cells) - len(values))
+    for (row, col), value in zip(cells, values):
+        board[row][col] = value
+
+
+def _move(board: list[list[int]], lines) -> Move:
+    """Slide each line of (row, col) cells, in place."""
+    move = Move()
     for cells in lines:
-        before = [board[row][col] for row, col in cells]
-        after, line_merged = _slide(before)
-        for (row, col), value in zip(cells, after):
-            board[row][col] = value
-        moved = moved or after != before
-        merged = merged or line_merged
-    return moved, merged
+        _slide_line(board, cells, move)
+    return move
 
 
-def left(board: list[list[int]]) -> tuple[bool, bool]:
-    """Move tiles left, in place. Return whether the board changed and tiles merged."""
+def left(board: list[list[int]]) -> Move:
+    """Move the tiles left, in place."""
     return _move(board, ROWS)
 
 
-def right(board: list[list[int]]) -> tuple[bool, bool]:
-    """Move tiles right, in place. Return whether the board changed and tiles merged."""
+def right(board: list[list[int]]) -> Move:
+    """Move the tiles right, in place."""
     return _move(board, [cells[::-1] for cells in ROWS])
 
 
-def up(board: list[list[int]]) -> tuple[bool, bool]:
-    """Move tiles up, in place. Return whether the board changed and tiles merged."""
+def up(board: list[list[int]]) -> Move:
+    """Move the tiles up, in place."""
     return _move(board, COLUMNS)
 
 
-def down(board: list[list[int]]) -> tuple[bool, bool]:
-    """Move tiles down, in place. Return whether the board changed and tiles merged."""
+def down(board: list[list[int]]) -> Move:
+    """Move the tiles down, in place."""
     return _move(board, [cells[::-1] for cells in COLUMNS])
 
 

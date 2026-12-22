@@ -42,10 +42,10 @@ def orient(row, direction):
 def test_move(direction, start, expected, expected_merge):
     """Every direction follows the same rules."""
     board = orient(start, direction)
-    moved, merged = getattr(moves, direction)(board)
+    move = getattr(moves, direction)(board)
     assert board == orient(expected, direction)
-    assert moved is (start != expected)
-    assert merged is expected_merge
+    assert move.moved is (start != expected)
+    assert bool(move.merged_cells) is expected_merge
 
 
 @pytest.mark.parametrize("direction", ["left", "right", "up", "down"])
@@ -53,5 +53,17 @@ def test_blocked_board(direction):
     """A full board with no possible merge does not change."""
     board = [[2, 4, 2, 4], [4, 2, 4, 2], [2, 4, 2, 4], [4, 2, 4, 2]]
     before = copy.deepcopy(board)
-    assert getattr(moves, direction)(board) == (False, False)
+    assert not getattr(moves, direction)(board).moved
     assert board == before
+
+
+def test_slides():
+    """A move tells where each tile comes from and where it goes."""
+    board = [[0, 2, 2, 4]] + [[0] * 4 for _ in range(3)]
+    move = moves.left(board)
+    assert move.slides == [
+        ((0, 1), (0, 0), 2),
+        ((0, 2), (0, 0), 2),
+        ((0, 3), (0, 1), 4),
+    ]
+    assert move.merged_cells == [(0, 0)]

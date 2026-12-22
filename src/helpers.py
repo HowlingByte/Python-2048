@@ -27,9 +27,6 @@ BLUE = "#094771"
 # White
 WHITE = "#FFFFFF"
 
-# Part of the tile covered by its image, leaving a gap between the tiles
-IMAGE_RATIO = 0.945
-
 
 @lru_cache(maxsize=None)
 def open_tile(value: int) -> Image.Image:
@@ -38,10 +35,17 @@ def open_tile(value: int) -> Image.Image:
         return image.copy()
 
 
-def load_tile_image(value: int, tile_size: int) -> ImageTk.PhotoImage:
-    """Return the image of the tile with the given value, resized for the window."""
-    size = round(tile_size * IMAGE_RATIO)
-    return ImageTk.PhotoImage(open_tile(value).resize((size, size)))
+def load_tile_image(value: int, size: int, background: str) -> ImageTk.PhotoImage:
+    """
+    Return the image of the tile with the given value and size in pixels.
+
+    Its rounded corners are filled with the background color, because Tk draws
+    transparent images too slowly for the animations.
+    """
+    tile = open_tile(value).resize((size, size))
+    image = Image.new("RGB", tile.size, background)
+    image.paste(tile, mask=tile)
+    return ImageTk.PhotoImage(image)
 
 
 def set_window_icon(window: tkinter.Wm) -> None:

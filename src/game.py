@@ -28,8 +28,12 @@ class Game:
         self.add_tile()
         self.add_tile()
 
-    def add_tile(self) -> None:
-        """Add a 2 tile on a random empty cell. The board must not be full."""
+    def add_tile(self) -> tuple[int, int]:
+        """
+        Add a 2 tile on a random empty cell and return its position.
+
+        The board must not be full.
+        """
         empty_cells = [
             (row, col)
             for row, values in enumerate(self.board)
@@ -38,18 +42,15 @@ class Game:
         ]
         row, col = random.choice(empty_cells)
         self.board[row][col] = 2
+        return row, col
 
-    def play(self, direction: str) -> tuple[bool, bool]:
-        """
-        Play a move ("left", "right", "up" or "down").
-
-        Return whether the board changed and whether tiles merged.
-        """
-        moved, merged = moves.DIRECTIONS[direction](self.board)
-        if moved:
-            self.add_tile()
+    def play(self, direction: str) -> moves.Move:
+        """Play a move ("left", "right", "up" or "down")."""
+        move = moves.DIRECTIONS[direction](self.board)
+        if move.moved:
+            move.new_cell = self.add_tile()
             self.move_count += 1
-        return moved, merged
+        return move
 
     @property
     def score(self) -> int:
@@ -73,5 +74,5 @@ class Game:
     def is_lost(self) -> bool:
         """Return whether no move can change the board."""
         return not any(
-            move(copy.deepcopy(self.board))[0] for move in moves.DIRECTIONS.values()
+            move(copy.deepcopy(self.board)).moved for move in moves.DIRECTIONS.values()
         )
