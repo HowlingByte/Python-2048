@@ -74,7 +74,6 @@ def taille_fenetre() -> int:
         Sortie :
             Bouge la fenêtre
         """
-        global X, Y  # pylint: disable=W0602 # On récupère les variables x et y
         delta_x = (
             event.x - X
         )  # On calcule la différence entre la position de la souris et la position de la souris au début du déplacement
