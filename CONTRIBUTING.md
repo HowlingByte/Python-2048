@@ -4,7 +4,7 @@ Thanks for your interest in Python-2048! Bug reports, ideas and pull requests ar
 
 ## Getting set up
 
-Follow the [README](README.md#-installation) to install the game, then install the development tools:
+Follow the [README](README.md#-installation-from-source) to install the game, then install the development tools:
 
 ```sh
 python -m pip install pytest flake8
@@ -69,6 +69,27 @@ feat!: store the high score in SQLite
 
 BREAKING CHANGE: existing high_score.json files are no longer read.
 ```
+
+## Building an executable
+
+```sh
+python -m pip install pyinstaller
+pyinstaller Python-2048.spec
+```
+
+The executable is created in `dist/`, for the system you are using.
+
+## Publishing a release
+
+1. Change the version in `src/version.py`, following [Semantic Versioning](https://semver.org/), and commit it to `main`.
+2. Create a tag with the same version and push it:
+
+   ```sh
+   git tag 11.0.0
+   git push origin 11.0.0
+   ```
+
+GitHub Actions then runs the tests, builds the executables for Windows, Linux and macOS, checks that they start, and publishes the release. To try the builds without publishing anything, start the **Release** workflow by hand from the **Actions** tab.
 
 ## License
 

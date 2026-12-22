@@ -1,5 +1,7 @@
 
 *.pyc
 .venv/
+build/
+dist/
 record.txt
 .vscode/

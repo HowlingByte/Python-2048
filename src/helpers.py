@@ -13,6 +13,7 @@ from functools import lru_cache
 from PIL import Image, ImageTk
 
 from paths import ICON, LOGO, TILES
+from version import VERSION
 
 WINDOWS = sys.platform == "win32"
 MACOS = sys.platform == "darwin"
@@ -88,6 +89,6 @@ def show_about() -> None:
     """Show the about dialog."""
     tkinter.messagebox.showinfo(
         "About",
-        "Python-2048\n\nCreated by:\n\n- Bryan-Sowanna Ing\n\nVersion: 10.0",
+        f"Python-2048\n\nCreated by:\n\n- Bryan-Sowanna Ing\n\nVersion: {VERSION}",
         icon="info",
     )

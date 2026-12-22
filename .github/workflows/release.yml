@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  # Push a tag such as 11.0.0 to publish a release
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  # Start it by hand to build the executables without publishing them
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build for ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: windows-x64
+            runner: windows-latest
+          # The executable needs a Linux at least as recent as this one
+          - system: linux-x64
+            runner: ubuntu-24.04
+          - system: macos-arm64
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      # The Linux runner has no screen: Xvfb provides a virtual one
+      DISPLAY_WRAPPER: ${{ matrix.system == 'linux-x64' && 'xvfb-run -a' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+      - name: Read the version
+        run: |
+          version=$(python -c "import sys; sys.path.insert(0, 'src'); from version import VERSION; print(VERSION)" | tr -d '\r')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but src/version.py says $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - run: python -m pip install -r requirements.txt pytest pyinstaller==6.22.3
+      - run: $DISPLAY_WRAPPER python -m pytest
+      - run: pyinstaller --noconfirm Python-2048.spec
+      - name: Check that the executable starts
+        run: |
+          case "$RUNNER_OS" in
+            Windows) executable=dist/Python-2048.exe ;;
+            Linux) executable=dist/Python-2048 ;;
+            macOS) executable=dist/Python-2048.app/Contents/MacOS/Python-2048 ;;
+          esac
+          $DISPLAY_WRAPPER python tests/check_executable.py "$executable"
+      - name: Prepare the file to download
+        run: |
+          mkdir release
+          file="release/Python-2048-$VERSION-${{ matrix.system }}"
+          case "$RUNNER_OS" in
+            Windows) mv dist/Python-2048.exe "$file.exe" ;;
+            Linux) tar -czf "$file.tar.gz" -C dist Python-2048 ;;
+            macOS) ditto -c -k --keepParent dist/Python-2048.app "$file.zip" ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Python-2048-${{ matrix.system }}
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --verify-tag --generate-notes --title "Python-2048 – $GITHUB_REF_NAME"

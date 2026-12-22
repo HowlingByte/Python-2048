@@ -21,7 +21,24 @@ This started as a school project.
 * Option to keep playing after reaching 2048
 * Score shown on your Discord profile, if Discord is open
 
-## 🔧 Installation
+## 📥 Download
+
+Get the file for your system from the [latest release](https://github.com/HowlingByte/Python-2048/releases/latest). You do not need Python.
+
+| System                     | File                 | How to start the game                                  |
+| -------------------------- | -------------------- | ------------------------------------------------------ |
+| Windows                    | `windows-x64.exe`    | Open the file                                          |
+| Linux                      | `linux-x64.tar.gz`   | Extract the archive, then run `./Python-2048`          |
+| macOS, on an Apple chip    | `macos-arm64.zip`    | Extract the archive, then open `Python-2048`           |
+
+The executables are not signed, so your system may warn you the first time:
+
+* **Windows**: select **More info**, then **Run anyway**.
+* **macOS**: try to open the game once, then go to **System Settings > Privacy & Security** and select **Open Anyway**.
+
+On a Mac with an Intel chip, or on a Linux older than Ubuntu 24.04, use the source code instead.
+
+## 🔧 Installation from source
 
 You need [Python](https://www.python.org/downloads/) 3.10 or later, and [Git](https://git-scm.com/downloads) to download the game.
 

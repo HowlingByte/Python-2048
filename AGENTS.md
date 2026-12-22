@@ -28,8 +28,10 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/high_score.py`     | Load and save the high score                                      |
 | `src/discord_status.py` | Discord Rich Presence                                             |
 | `src/helpers.py`        | Colors, images, dark title bar, taskbar icon and about dialog     |
+| `src/version.py`        | Version of the game, which must match the release tag             |
 | `src/paths.py`          | Paths to the assets and the high score file                       |
 | `assets/`               | Sounds (`audio/`), tiles (`tiles/`), icon and logo (`images/`)    |
+| `Python-2048.spec`      | PyInstaller configuration for the executables                     |
 | `docs/`                 | Images for the README, not used by the game                       |
 | `tests/`                | Unit tests for the rules and a smoke test that plays the real game |
 
@@ -41,7 +43,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * **The functions in `src/moves.py` modify the board in place** and return a `Move`, with the path of each tile for the animation. `Move.moved` tells whether the board changed.
 * **The board changes at once, the animation follows.** `BoardView.animate()` only draws, and calls `GameWindow.end_move()` when it ends. In tests, call `board_view.finish()` to skip it.
 * **Keep tile images opaque.** Tk draws transparent images about three times slower, which makes the animation jerky.
-* **Take file paths from `src/paths.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code.
+* **Take file paths from `src/paths.py`.** They are absolute, so the game works from any folder. Don't write relative paths in the code. In an executable, the assets are in a temporary folder, so never save anything next to them.
 * **The smoke test drives `GameWindow` directly**, through its methods and attributes. If you rename one, check `tests/test_window.py`.
 * **The game runs on Windows, Linux and macOS.** Use `WINDOWS` and `MACOS` from `src/helpers.py` for the differences: `.ico` icons and the dark title bar only exist on Windows, and macOS shows the menu in its own menu bar. Read keys with `event.keysym`, because key codes change between systems.
 * **Discord is optional.** The game must start and keep running when Discord is missing or closes mid-game. Keep the error handling in `DiscordStatus`.
@@ -54,4 +56,4 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * Write everything in English: names, comments, docstrings, commit messages, the Markdown documentation and the text shown to players.
 * Follow [Conventional Commits](CONTRIBUTING.md#commit-messages) for every commit.
 * Keep changes focused: don't reformat or rename code unrelated to the task.
-* Commit or push only when the user asks for it.
+* Commit or push only when the user asks for it. Pushing a version tag publishes a release, so never do it without being asked.

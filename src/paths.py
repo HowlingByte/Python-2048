@@ -8,7 +8,8 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# In an executable, PyInstaller extracts the files to the folder in sys._MEIPASS
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 
 ASSETS = ROOT / "assets"
 AUDIO = ASSETS / "audio"
