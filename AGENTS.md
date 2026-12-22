@@ -29,6 +29,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/helpers.py`        | Colors, images, menu, dark title bar and about dialog             |
 | `src/paths.py`          | Paths to the assets and the high score file                       |
 | `assets/`               | Sounds (`audio/`), tiles (`tiles/`), icon and logo (`images/`)    |
+| `docs/`                 | Images for the README, not used by the game                       |
 | `tests/`                | Unit tests for the rules and a smoke test that plays the real game |
 
 `src/` is not a package: its modules import each other directly, as in `import moves`.

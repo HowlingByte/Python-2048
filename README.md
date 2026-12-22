@@ -1,93 +1,112 @@
 ![Banner](https://github.com/HowlingByte/Python-2048/assets/69793084/ff1190bb-9d49-4bc7-bfac-c42546e71774)
 
-[![pypresence](https://img.shields.io/badge/using-pypresence-00bb88.svg?style=flat-square&logo=discord&logoWidth=20)](https://github.com/qwertyquerty/pypresence)
 [![Tests](https://github.com/HowlingByte/Python-2048/actions/workflows/python-app.yml/badge.svg?branch=main)](https://github.com/HowlingByte/Python-2048/actions/workflows/python-app.yml)
+![Python 3.10 or later](https://img.shields.io/badge/python-3.10+-3776AB?logo=python&logoColor=white)
+![Windows, Linux and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-555555)
+[![GPL-3.0 license](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-The 2048 game in Python, with a Tkinter interface, sounds, a saved high score and optional Discord Rich Presence.
+The 2048 puzzle game for your desktop, written in Python. Slide the tiles, merge the ones with the same number, and try to reach **2048**.
 
-## 🛠️ Built With
+<p align="center">
+  <img src="docs/demo.gif" alt="A game of 2048: the tiles slide and merge until they reach 2048" width="360">
+</p>
 
-![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
+This started as a school project. The game itself is in French.
 
-## 🚀 Getting Started
+## ✨ Features
 
-It's a school project, so it's not perfect. I am French, so the game is in French. I am not a professional, so the code is not perfect. I am open to any suggestions, so don't hesitate to contact me. I am not responsible for any problems that may occur.
+* Animated tiles and sound effects
+* Dark window that you can resize, with tiles that follow its size
+* High score saved between games
+* Option to keep playing after reaching 2048
+* Score shown on your Discord profile, if Discord is open
 
-## 🔧 Prerequisites
+## 🔧 Installation
 
-* Windows, Linux or macOS
-* Python 3.10 or later, with Tkinter:
-  * Windows, and macOS with the [python.org](https://www.python.org/downloads/) installer: already included
-  * Debian and Ubuntu: `sudo apt install python3-tk python3-venv`
-  * macOS with Homebrew: `brew install python-tk`
+You need [Python](https://www.python.org/downloads/) 3.10 or later, and [Git](https://git-scm.com/downloads) to download the game.
 
-Clone the repository:
+### Windows
 
 ```sh
 git clone https://github.com/HowlingByte/Python-2048.git
 cd Python-2048
-```
-
-On Linux and macOS, create a virtual environment and activate it. Activate it again each time you open a new terminal:
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-Install the dependencies:
-
-```sh
 python -m pip install -r requirements.txt
 ```
 
-On Python 3.14 and later, this installs [pygame-ce](https://github.com/pygame-community/pygame-ce) instead of pygame, which has no prebuilt package for these versions.
+### Linux and macOS
 
-## 🎮 Usage
+Install Tkinter first if your Python does not include it:
 
-Run the game from the project folder:
+* Debian and Ubuntu: `sudo apt install python3-tk python3-venv`
+* macOS with Homebrew: `brew install python-tk`
+* macOS with the python.org installer: already included
+
+Then install the game in a virtual environment:
+
+```sh
+git clone https://github.com/HowlingByte/Python-2048.git
+cd Python-2048
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Run `source .venv/bin/activate` again each time you open a new terminal.
+
+## 🎮 How to play
+
+Start the game from the project folder:
 
 ```sh
 python src/main.py
 ```
 
-Move the tiles with the keyboard:
+Each move slides all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
 
-| Direction | Arrow keys | Letters (AZERTY) | Numeric keypad |
-| --------- | ---------- | ---------------- | -------------- |
-| Up        | ↑          | Z                | 8              |
-| Left      | ←          | Q                | 4              |
-| Down      | ↓          | S                | 2              |
-| Right     | →          | D                | 6              |
+| Direction | Arrow keys | Letters | Numeric keypad |
+| --------- | :--------: | :-----: | :------------: |
+| Up        | ↑          | Z       | 8              |
+| Left      | ←          | Q       | 4              |
+| Down      | ↓          | S       | 2              |
+| Right     | →          | D       | 6              |
 
-You can resize the window at any time by dragging its edges: the tiles follow its size.
+The letters are placed for a French AZERTY keyboard. Use the menu to turn off the sound, start a new game or reset the high score.
 
-Your high score is saved in `high_score.json`, outside the project folder:
+### High score
 
-| System  | Folder                                       |
-| ------- | -------------------------------------------- |
-| Windows | `%LOCALAPPDATA%\Python-2048`                 |
-| Linux   | `~/.local/share/Python-2048`                 |
-| macOS   | `~/Library/Application Support/Python-2048`  |
+The high score is saved in `high_score.json`, outside the project folder:
 
-To show your score on your Discord profile, open the Discord desktop app before starting the game. The game also works without Discord.
+| System  | Folder                                      |
+| ------- | ------------------------------------------- |
+| Windows | `%LOCALAPPDATA%\Python-2048`                |
+| Linux   | `~/.local/share/Python-2048`                |
+| macOS   | `~/Library/Application Support/Python-2048` |
 
-## 🧪 Tests
+### Discord
+
+Open the Discord desktop app before you start the game to show your score on your profile. The game also works without Discord.
+
+## 🛠️ Built with
+
+* [Tkinter](https://docs.python.org/3/library/tkinter.html) for the interface
+* [Pillow](https://python-pillow.org/) for the images
+* [pygame](https://github.com/pygame/pygame) for the sounds, or [pygame-ce](https://pyga.me/) on Python 3.14 and later, where pygame has no prebuilt package
+* [pypresence](https://github.com/qwertyquerty/pypresence) for Discord
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the tests and write commit messages.
+
+The tests run on Windows, Linux and macOS with Python 3.10 and 3.14:
 
 ```sh
 python -m pip install pytest
 python -m pytest
 ```
 
-A game window opens briefly during the tests. GitHub Actions runs them on Windows, Linux and macOS with Python 3.10 and 3.14.
-
-## 🤝 Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the checks to run and the commit message format.
-
 ## 📝 License
 
-Distributed under the GPL-3.0 License. See [LICENSE](LICENSE) for more information.
+Distributed under the [GPL-3.0 license](LICENSE).
 
 ## 👤 Author
 

@@ -4,7 +4,7 @@ Thanks for your interest in Python-2048! Bug reports, ideas and pull requests ar
 
 ## Getting set up
 
-Follow the [README](README.md#-prerequisites) to install the game, then install the development tools:
+Follow the [README](README.md#-installation) to install the game, then install the development tools:
 
 ```sh
 python -m pip install pytest flake8
