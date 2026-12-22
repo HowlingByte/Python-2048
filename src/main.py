@@ -85,17 +85,17 @@ class GameWindow:
         if self.menu_bar:
             self.menu_bar.grid(row=0, sticky="ew")
         self.dropdown_menu.add_checkbutton(
-            label="Son", variable=self.sound_enabled, command=self.toggle_sound
+            label="Sound", variable=self.sound_enabled, command=self.toggle_sound
         )
-        self.dropdown_menu.add_command(label="Recommencer", command=self.restart)
+        self.dropdown_menu.add_command(label="New game", command=self.restart)
         self.dropdown_menu.add_command(
-            label="Réinitialiser le score", command=self.reset_high_score
+            label="Reset high score", command=self.reset_high_score
         )
         self.dropdown_menu.add_separator()
-        self.dropdown_menu.add_command(label="Minimiser", command=self.minimize)
-        self.dropdown_menu.add_command(label="Quitter", command=self.ask_quit)
+        self.dropdown_menu.add_command(label="Minimize", command=self.minimize)
+        self.dropdown_menu.add_command(label="Quit", command=self.ask_quit)
         self.dropdown_menu.add_separator()
-        self.dropdown_menu.add_command(label="À propos", command=show_about)
+        self.dropdown_menu.add_command(label="About", command=show_about)
 
     def _create_information(self) -> None:
         """Create the high score, move count, score and timer labels."""
@@ -178,15 +178,15 @@ class GameWindow:
             self.high_score = score
             high_score.save(score)
 
-        self.high_score_text.set(f"  Record : {self.high_score}")
-        self.move_count_text.set(f"  Nombre de déplacements : {self.game.move_count}")
-        self.score_text.set(f"  Score : {score}")
+        self.high_score_text.set(f"  High score: {self.high_score}")
+        self.move_count_text.set(f"  Moves: {self.game.move_count}")
+        self.score_text.set(f"  Score: {score}")
         self.refresh_timer()
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
         minutes, seconds = divmod(self.game.elapsed_seconds, 60)
-        self.timer_text.set(f"  Timer : {minutes:02}:{seconds:02}")
+        self.timer_text.set(f"  Time: {minutes:02}:{seconds:02}")
 
     def update_timer(self) -> None:
         """Update the timer and the Discord status, every second."""
@@ -288,15 +288,15 @@ class GameWindow:
             return
         self.game.win_announced = True
         self.play_sound("win.mp3")
-        tkinter.messagebox.showinfo("Gagné", self.summary("Vous avez gagné !"))
-        if not tkinter.messagebox.askyesno("Continuer", "Voulez-vous continuer ?"):
+        tkinter.messagebox.showinfo("You won", self.summary("You won!"))
+        if not tkinter.messagebox.askyesno("Continue", "Do you want to keep playing?"):
             self.restart()
 
     def check_loss(self) -> None:
         """Announce the loss and start a new game."""
         if self.game.is_lost():
             self.play_sound("lose.mp3")
-            tkinter.messagebox.showinfo("Perdu", self.summary("Vous avez perdu !"))
+            tkinter.messagebox.showinfo("You lost", self.summary("You lost!"))
             self.restart()
 
     def summary(self, title: str) -> str:
@@ -325,7 +325,7 @@ class GameWindow:
 
     def ask_quit(self) -> None:
         """Quit the game if the player confirms."""
-        if tkinter.messagebox.askyesno("Quitter 2048", "Voulez-vous vraiment quitter ?"):
+        if tkinter.messagebox.askyesno("Quit 2048", "Do you really want to quit?"):
             self.quit()
 
     def quit(self) -> None:

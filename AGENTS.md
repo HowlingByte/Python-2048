@@ -50,8 +50,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 
 ## Conventions
 
-* Write names, comments, docstrings, commit messages and the Markdown documentation in English.
-* Keep the text shown to players in French (menus, dialogs, labels and Discord status).
+* Write everything in English: names, comments, docstrings, commit messages, the Markdown documentation and the text shown to players.
 * Follow [Conventional Commits](CONTRIBUTING.md#commit-messages) for every commit.
 * Keep changes focused: don't reformat or rename code unrelated to the task.
 * Commit or push only when the user asks for it.

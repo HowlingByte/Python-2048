@@ -11,7 +11,7 @@ The 2048 puzzle game for your desktop, written in Python. Slide the tiles, merge
   <img src="docs/demo.gif" alt="A game of 2048: the tiles slide and merge until they reach 2048" width="360">
 </p>
 
-This started as a school project. The game itself is in French.
+This started as a school project.
 
 ## ✨ Features
 

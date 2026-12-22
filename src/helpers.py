@@ -119,7 +119,7 @@ def create_menu(window: tkinter.Tk) -> tuple[tkinter.Menu, tkinter.Frame | None]
 def show_about() -> None:
     """Show the about dialog."""
     tkinter.messagebox.showinfo(
-        "À propos",
-        "Python-2048\n\nCréé par :\n\n- Bryan-Sowanna Ing\n\nVersion : 10.0 (S10)",
+        "About",
+        "Python-2048\n\nCreated by:\n\n- Bryan-Sowanna Ing\n\nVersion: 10.0 (S10)",
         icon="info",
     )

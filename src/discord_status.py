@@ -61,13 +61,13 @@ class DiscordStatus:
             return
         try:
             self._rpc.update(
-                details="Un jeu de puzzle numérique addictif",
-                state=f"Score : {score}",
+                details="An addictive number puzzle game",
+                state=f"Score: {score}",
                 start=start_time,
                 large_image="logo",
                 large_text="Python-2048",
                 small_image=str(largest_tile),
-                small_text=f"Plus grand nombre : {largest_tile}",
+                small_text=f"Largest tile: {largest_tile}",
                 buttons=[
                     {
                         "label": "GitHub",

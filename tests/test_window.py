@@ -40,7 +40,7 @@ def tk_error(self, *args):
 
 dialogs = []
 def answer(title, message, **kwargs):
-    if title == "Quitter 2048":  # Someone closed the window during the test
+    if title == "Quit 2048":  # Someone closed the window during the test
         return False
     dialogs.append(title)
     return True
@@ -92,7 +92,7 @@ def play(window, n=0):
     assert ui.game.move_count == count + 1 and dialogs == []
     view.finish()
     press("Right")
-    assert dialogs == ["Gagné", "Continuer"]
+    assert dialogs == ["You won", "Continue"]
     assert ui.game.largest_tile == 2048
 
     # The loss is announced right after the last move, then a new game starts
@@ -100,7 +100,7 @@ def play(window, n=0):
         [4, 8, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
     ]
     press("Right")
-    assert dialogs[2:] == ["Perdu"]
+    assert dialogs[2:] == ["You lost"]
     assert ui.game.move_count == 0 and ui.playing
 
     ui.sound_enabled.set(False)
@@ -118,7 +118,7 @@ def play(window, n=0):
 
     window.after(2200, window.quit)
     window.tk.mainloop(n)
-    assert ui.timer_text.get().strip() != "Timer : 00:00"
+    assert ui.timer_text.get().strip() != "Time: 00:00"
     print("GAME OK", flush=True)
     os._exit(0)
 
