@@ -22,10 +22,12 @@ from helpers import (
     GRAY4,
     MACOS,
     WHITE,
+    display_scale,
     set_window_icon,
     show_about,
     use_dark_title_bar,
     use_own_taskbar_icon,
+    use_sharp_display,
 )
 from menu import create_menu
 from moves import SIZE
@@ -134,7 +136,8 @@ class GameWindow:
         # Keep some space for the title bar and the taskbar
         available_height = int(self.window.winfo_screenheight() * 0.85)
         largest = (available_height - self.header_height()) // SIZE
-        self.tile_size = max(MIN_TILE_SIZE, min(DEFAULT_TILE_SIZE, largest))
+        default = round(DEFAULT_TILE_SIZE * display_scale(self.window))
+        self.tile_size = max(MIN_TILE_SIZE, min(default, largest))
         self.board_view.set_tile_size(self.tile_size)
 
         self.window.minsize(*self.window_size(MIN_TILE_SIZE))
@@ -339,6 +342,7 @@ class GameWindow:
 def main() -> None:
     """Run the game."""
     use_own_taskbar_icon()
+    use_sharp_display()
     GameWindow().run()
 
 

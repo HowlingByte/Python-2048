@@ -50,6 +50,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * **Keep `find_discord()` in `src/discord_status.py`.** It replaces the Discord detection of pypresence on Windows, which can miss a running Discord because `os.path.exists()` can return `False` for an existing pipe.
 * **pygame depends on the Python version**: `pygame` below 3.14, `pygame-ce` from 3.14. Both provide the `pygame` module, so never install them together. Code must work with both, and with Python 3.10.
 * **The high score is the player's own data.** `user_data_folder()` in `src/paths.py` gives its folder on each system. Don't reset or delete it, and replace `paths.HIGH_SCORE_FILE` in tests that run the game.
+* **Tk measures in real pixels.** On Windows, multiply default sizes by `display_scale()` from `src/helpers.py`, because the display is often scaled.
 
 ## Conventions
 

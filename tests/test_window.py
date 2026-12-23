@@ -22,7 +22,7 @@ sys.path.insert(0, SRC)
 import pathlib, paths
 # Keep the player's real high score out of the test
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
-import high_score
+import helpers, high_score
 import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
 
@@ -48,7 +48,7 @@ def answer(title, message, **kwargs):
 
 def play(window, n=0):
     ui = sys._getframe(1).f_locals["self"]
-    assert ui.tile_size <= 150
+    assert ui.tile_size <= round(150 * helpers.display_scale(window))
     view = ui.board_view
 
     def press(key):
