@@ -120,24 +120,77 @@ def play(window, n=0):
 
     # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues
+    def click(label):
+        window.update()  # Tk ignores clicks on buttons that are not shown yet
+        screen.buttons[label].event_generate("<ButtonRelease-1>")
+
+    screen = ui.end_screen
     ui.game.board = [[1024, 1024, 0, 0]] + [[0] * 4 for _ in range(3)]
     count = ui.game.move_count
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
     ui.on_key_release(types.SimpleNamespace(keysym="Right"))
-    assert ui.game.move_count == count + 1 and dialogs == []
+    assert ui.game.move_count == count + 1 and not screen.is_open()
     view.finish()
+    assert screen.is_open() and screen.title == "You won!"
+    assert list(screen.buttons) == ["Keep playing", "New game"]
+    assert f"Moves: {count + 1}" in screen.details
     press("Right")
-    assert dialogs == ["You won", "Continue"]
+    assert ui.game.move_count == count + 1
+    click("Keep playing")
+    assert not screen.is_open() and ui.playing
+    press("Right")
+    assert ui.game.move_count == count + 2 and not screen.is_open()
     assert ui.game.largest_tile == 2048
 
-    # The loss is announced right after the last move, then a new game starts
+    # After a loss, the board stays visible and the timer stops
     # The new tile, a 2 or a 4, cannot merge with its neighbors
-    ui.game.board = [
+    lost_board = [
         [8, 4, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
     ]
+    ui.game.board = [list(row) for row in lost_board]
     press("Right")
-    assert dialogs[2:] == ["You lost"]
-    assert ui.game.move_count == 0 and ui.playing
+    assert screen.is_open() and screen.title == "You lost!"
+    assert ui.game.paused_at is not None
+    window.update()
+    size = 4 * ui.tile_size
+    assert (screen.winfo_width(), screen.winfo_height()) == (size, size)
+    assert screen.image.width() == size
+    for button in screen.buttons.values():  # The buttons fit in the window
+        assert 0 <= button.winfo_x() <= size - button.winfo_width()
+
+    # The last move can be taken back, or a new game starts
+    click("Undo last move")
+    assert not screen.is_open() and ui.playing
+    assert ui.game.board == lost_board and ui.game.paused_at is None
+    press("Right")
+    assert screen.is_open()
+    ui.on_key_press(types.SimpleNamespace(keysym="Return"))
+    assert not screen.is_open() and ui.playing
+    assert ui.game.move_count == 0
+    ui.on_key_press(types.SimpleNamespace(keysym="Return"))  # Only for that screen
+    press("Left")
+    press("Right")
+    assert ui.game.move_count > 0
+
+    # A win on a full board is followed by a loss
+    ui.game.board = [
+        [1024, 1024, 4, 16], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
+    ]
+    press("Right")
+    assert screen.title == "You won!"
+    ui.game.board[0] = [2, 2048, 4, 16]
+    click("Keep playing")
+    assert screen.is_open() and screen.title == "You lost!"
+    ui.ask_restart()  # No need to confirm: the game is over
+    assert dialogs == [] and not screen.is_open()
+
+    # The screen follows the size of the board
+    screen.open("Title", "Details", {"New game": ui.restart, "Undo last move": ui.undo})
+    window.geometry(f"300x{ui.header_height() + 300}")
+    wait_for(lambda: screen.image.width() == 300)
+    for button in screen.buttons.values():
+        assert 0 <= button.winfo_x() <= 300 - button.winfo_reqwidth()
+    ui.restart()
 
     if ui.menu_bar:  # macOS has its own menu
         menu = ui.dropdown_menu

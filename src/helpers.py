@@ -27,6 +27,8 @@ GRAY3 = "#3C3C3C"
 GRAY4 = "#1E1E1E"
 # Blue
 BLUE = "#094771"
+BLUE_BUTTON = "#0077A1"  # Color of the 128 tile
+BLUE_BUTTON_ACTIVE = "#0095CA"  # Color of the 64 tile
 # White
 WHITE = "#FFFFFF"
 
@@ -38,7 +40,7 @@ def open_tile(value: int) -> Image.Image:
         return image.copy()
 
 
-def load_tile_image(value: int, size: int, background: str) -> ImageTk.PhotoImage:
+def draw_tile(value: int, size: int, background: str) -> Image.Image:
     """
     Return the image of the tile with the given value and size in pixels.
 
@@ -48,7 +50,12 @@ def load_tile_image(value: int, size: int, background: str) -> ImageTk.PhotoImag
     tile = open_tile(value).resize((size, size))
     image = Image.new("RGB", tile.size, background)
     image.paste(tile, mask=tile)
-    return ImageTk.PhotoImage(image)
+    return image
+
+
+def load_tile_image(value: int, size: int, background: str) -> ImageTk.PhotoImage:
+    """Return the same image as draw_tile(), for Tk."""
+    return ImageTk.PhotoImage(draw_tile(value, size, background))
 
 
 def use_own_taskbar_icon() -> None:

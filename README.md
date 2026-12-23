@@ -19,7 +19,7 @@ This started as a school project.
 * Dark window that you can resize, with tiles that follow its size
 * High score saved between games
 * Game saved after each move, so you can close the window and continue later
-* Undo for the last move
+* Undo for the last move, even if it lost the game
 * Option to keep playing after reaching 2048
 * Score shown on your Discord profile, if Discord is open
 
@@ -85,6 +85,8 @@ Use the **arrow keys** (← ↑ → ↓) to slide all the tiles in one direction
 Each merge scores the value of the new tile: two 8 tiles make a 16 and score 16 points.
 
 Press **Ctrl+Z** (**Cmd+Z** on macOS) to take back your last move. Only one move can be taken back at a time.
+
+When you lose, you can start a new game or take back the last move. **Enter** starts the new game. After 2048, it keeps the game going.
 
 Use the menu to turn off the sound, start a new game or reset the high score.
 
