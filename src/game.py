@@ -29,7 +29,8 @@ class Game:
         self.move_count = 0
         self.start_time = int(time.time())
         self.win_announced = False
-        self.previous = None  # Board, score and move count before the last move
+        self.paused_at = None  # Time when the timer was stopped
+        self.previous = None  # State before the last move, for undo()
         self.add_tile()
         self.add_tile()
 
@@ -51,7 +52,9 @@ class Game:
 
     def play(self, direction: str) -> moves.Move:
         """Play a move ("left", "right", "up" or "down")."""
-        previous = (copy.deepcopy(self.board), self.score, self.move_count)
+        previous = (
+            copy.deepcopy(self.board), self.score, self.move_count, self.win_announced
+        )
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
             self.previous = previous
@@ -68,9 +71,20 @@ class Game:
         """
         if self.previous is None:
             return False
-        self.board, self.score, self.move_count = self.previous
+        self.board, self.score, self.move_count, self.win_announced = self.previous
         self.previous = None
         return True
+
+    def pause(self) -> None:
+        """Stop the timer."""
+        if self.paused_at is None:
+            self.paused_at = int(time.time())
+
+    def resume(self) -> None:
+        """Start the timer again, without counting the pause."""
+        if self.paused_at is not None:
+            self.start_time += int(time.time()) - self.paused_at
+            self.paused_at = None
 
     def to_dict(self) -> dict:
         """Return the data to save in order to resume the game later."""
@@ -113,9 +127,10 @@ class Game:
 
     @property
     def elapsed_seconds(self) -> int:
-        """Time since the start of the game."""
+        """Time since the start of the game, without the pauses."""
+        now = int(time.time()) if self.paused_at is None else self.paused_at
         # Not negative, even if the clock of the computer was set back
-        return max(0, int(time.time()) - self.start_time)
+        return max(0, now - self.start_time)
 
     def is_won(self) -> bool:
         """Return whether the winning tile was reached."""

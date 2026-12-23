@@ -22,6 +22,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | ----------------------- | ----------------------------------------------------------------- |
 | `src/main.py`           | Main window: interface, events, sounds and dialogs                |
 | `src/board_view.py`     | Canvas that draws and animates the tiles                          |
+| `src/end_screen.py`     | Screen over the board when the game is won or lost                |
 | `src/game.py`           | State and rules of a game, with no interface code                 |
 | `src/moves.py`          | Move and merge rules                                              |
 | `src/menu.py`           | Dark menu on Windows and Linux, native menu on macOS              |

@@ -139,6 +139,38 @@ def test_restart_forgets_the_last_move(game):
     assert not game.undo()
 
 
+def test_undo_the_win(game):
+    """A win that was taken back can be announced again."""
+    game.board = [[1024, 1024, 0, 0]] + [[0] * 4 for _ in range(3)]
+    game.play("left")
+    game.win_announced = True
+    game.undo()
+    assert not game.is_won() and not game.win_announced
+
+    game.play("left")
+    game.win_announced = True
+    game.play("right")
+    game.undo()
+    assert game.is_won() and game.win_announced
+
+
+def test_pause(game, monkeypatch):
+    """The pauses do not count in the time of the game."""
+    start = game.start_time
+    for time, action, expected in [
+        (start + 10, game.pause, 10),
+        (start + 50, game.pause, 10),  # Already paused
+        (start + 60, game.resume, 10),
+        (start + 65, game.resume, 15),  # Already resumed
+    ]:
+        monkeypatch.setattr("time.time", lambda now=time: now)
+        action()
+        assert game.elapsed_seconds == expected
+    game.pause()
+    game.restart()
+    assert game.paused_at is None and game.elapsed_seconds == 0
+
+
 def test_elapsed_time(game, monkeypatch):
     """The time is never negative, even if the clock is set back."""
     monkeypatch.setattr("time.time", lambda: game.start_time + 65)

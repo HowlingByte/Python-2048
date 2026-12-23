@@ -15,6 +15,7 @@ import high_score
 import storage
 from board_view import BoardView
 from discord_status import DiscordStatus
+from end_screen import EndScreen
 from helpers import (
     GRAY1,
     GRAY2,
@@ -49,7 +50,7 @@ class GameWindow:
         self.game = storage.load_game()
         self.high_score = high_score.load()
         self.discord = DiscordStatus()
-        self.playing = True  # False from the last move until its dialog is closed
+        self.playing = True  # False from the last move until the end screen is closed
         self.resize_job = None  # Pending update of the tile size
 
         self.window = tkinter.Tk()
@@ -132,6 +133,7 @@ class GameWindow:
             self.window, self.game.board, self.tile_size, background=GRAY2
         )
         self.board_view.grid(row=BOARD_ROW)
+        self.end_screen = EndScreen(self.board_view)
 
     def _set_initial_size(self) -> None:
         """Give the window its default size, or a smaller one on a small screen."""
@@ -151,6 +153,7 @@ class GameWindow:
         """Connect the window events to the game."""
         self.window.protocol("WM_DELETE_WINDOW", self.ask_quit)
         self.window.bind_all("<KeyRelease>", self.on_key_release)
+        self.window.bind("<KeyPress>", self.on_key_press, add="+")
         modifier = "Command" if MACOS else "Control"
         for key in ("z", "Z"):  # Z when Caps Lock is on
             self.window.bind_all(f"<{modifier}-{key}>", lambda _event: self.undo())
@@ -173,6 +176,7 @@ class GameWindow:
             label.configure(bg=background, fg=text)
         self.window.configure(bg=background)
         self.board_view.set_background(background)
+        self.end_screen.draw()
 
     # Display
 
@@ -231,6 +235,7 @@ class GameWindow:
         if tile_size != self.tile_size:
             self.tile_size = tile_size
             self.board_view.set_tile_size(tile_size)
+            self.end_screen.draw()
 
     # Sound
 
@@ -266,6 +271,11 @@ class GameWindow:
         """Use darker colors when the window loses focus."""
         self._set_colors(bar=GRAY4, background=GRAY3, text=GRAY1)
 
+    def on_key_press(self, event) -> None:
+        """Use the main button of the end screen with the Enter key."""
+        if event.keysym in ("Return", "KP_Enter"):
+            self.end_screen.run_main_command()
+
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
         direction = KEY_DIRECTIONS.get(event.keysym)
@@ -279,7 +289,7 @@ class GameWindow:
         self.play_sound("merge.mp3" if move.merged_cells else "move.mp3")
         self.refresh()
 
-        # After the last move, ignore the keys until the dialog is closed
+        # After the last move, ignore the keys until the end screen is closed
         self.playing = not (self.game.is_lost() or self.is_new_win())
         self.board_view.animate(move, self.game.board, self.end_move)
 
@@ -288,58 +298,62 @@ class GameWindow:
         return self.game.is_won() and not self.game.win_announced
 
     def end_move(self) -> None:
-        """Check the end of the game, once the tiles have moved."""
-        self.check_win()
-        self.check_loss()
-        self.playing = True
-
-    def check_win(self) -> None:
-        """Announce the win once per game and offer to continue."""
-        if not self.is_new_win():
-            return
-        self.game.win_announced = True
-        self.play_sound("win.mp3")
-        tkinter.messagebox.showinfo("You won", self.summary("You won!"))
-        if not tkinter.messagebox.askyesno("Continue", "Do you want to keep playing?"):
-            self.restart()
-
-    def check_loss(self) -> None:
-        """Announce the loss and start a new game."""
-        if self.game.is_lost():
+        """Show the end screen if the last move won or lost the game."""
+        if self.is_new_win():
+            self.game.win_announced = True
+            self.play_sound("win.mp3")
+            commands = {"Keep playing": self.keep_playing, "New game": self.restart}
+            self.show_end_screen("You won!", commands)
+        elif self.game.is_lost():
             self.play_sound("lose.mp3")
-            tkinter.messagebox.showinfo("You lost", self.summary("You lost!"))
-            self.restart()
+            commands = {"New game": self.restart, "Undo last move": self.undo}
+            self.show_end_screen("You lost!", commands)
+        else:
+            self.playing = True
 
-    def summary(self, title: str) -> str:
-        """Return the title followed by the move count, the score and the timer."""
+    def show_end_screen(self, title: str, commands: dict) -> None:
+        """Stop the timer and show the result of the game over the board."""
+        self.playing = False
+        self.game.pause()
         self.refresh_timer()
         texts = (self.move_count_text, self.score_text, self.timer_text)
-        return "\n".join([title, *(text.get() for text in texts)])
+        details = "\n".join(text.get().strip() for text in texts)
+        self.end_screen.open(title, details, commands)
+
+    def close_end_screen(self) -> None:
+        """Show the board again and let the player move."""
+        self.end_screen.close()
+        self.game.resume()
+        self.playing = True
 
     # Actions
 
     def restart(self) -> None:
         """Start a new game."""
         self.game.restart()
-        self.playing = True
+        self.close_end_screen()
         self.board_view.show(self.game.board)
         self.refresh()
 
     def ask_restart(self) -> None:
         """Start a new game, if the player agrees to lose the current one."""
         self.board_view.finish()
-        if self.game.move_count == 0 or tkinter.messagebox.askyesno(
+        nothing_to_lose = self.game.move_count == 0 or self.game.is_lost()
+        if nothing_to_lose or tkinter.messagebox.askyesno(
             "New game", "Do you really want to abandon this game?"
         ):
             self.restart()
 
+    def keep_playing(self) -> None:
+        """Continue the game after a win, unless no move is possible."""
+        self.close_end_screen()
+        self.end_move()
+
     def undo(self) -> None:
-        """Take back the last move, unless it ended the game."""
-        if not self.playing:
-            return
-        self.board_view.finish()
+        """Take back the last move, even if it ended the game."""
         if self.game.undo():
-            self.board_view.show(self.game.board)
+            self.close_end_screen()
+            self.board_view.show(self.game.board)  # Also drops the animation
             self.refresh()
 
     def ask_reset_high_score(self) -> None:
