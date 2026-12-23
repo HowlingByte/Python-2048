@@ -85,9 +85,9 @@ class GameWindow:
         self.dropdown_menu.add_checkbutton(
             label="Sound", variable=self.sound_enabled, command=self.toggle_sound
         )
-        self.dropdown_menu.add_command(label="New game", command=self.restart)
+        self.dropdown_menu.add_command(label="New game", command=self.ask_restart)
         self.dropdown_menu.add_command(
-            label="Reset high score", command=self.reset_high_score
+            label="Reset high score", command=self.ask_reset_high_score
         )
         self.dropdown_menu.add_separator()
         self.dropdown_menu.add_command(label="Minimize", command=self.minimize)
@@ -312,6 +312,21 @@ class GameWindow:
         self.playing = True
         self.board_view.show(self.game.board)
         self.refresh()
+
+    def ask_restart(self) -> None:
+        """Start a new game, if the player agrees to lose the current one."""
+        self.board_view.finish()
+        if self.game.move_count == 0 or tkinter.messagebox.askyesno(
+            "New game", "Do you really want to abandon this game?"
+        ):
+            self.restart()
+
+    def ask_reset_high_score(self) -> None:
+        """Reset the high score if the player confirms."""
+        if tkinter.messagebox.askyesno(
+            "Reset high score", "Do you really want to reset the high score?"
+        ):
+            self.reset_high_score()
 
     def reset_high_score(self) -> None:
         """Reset the high score to the score of the current game."""

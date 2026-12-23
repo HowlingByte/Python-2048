@@ -61,6 +61,16 @@ def play(window, n=0):
             window.update()
         assert condition()
 
+    # The player confirms before losing something
+    ui.ask_restart()  # There is nothing to lose yet
+    ui.ask_reset_high_score()
+    press("Left")
+    press("Right")
+    ui.ask_restart()
+    assert dialogs == ["Reset high score", "New game"]
+    assert ui.game.move_count == 0
+    dialogs.clear()
+
     # The first start creates the high score file, and a reset is saved
     # even when the current game has no points
     assert high_score.HIGH_SCORE_FILE.exists()
