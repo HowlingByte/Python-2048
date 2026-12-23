@@ -26,10 +26,11 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/moves.py`          | Move and merge rules                                              |
 | `src/menu.py`           | Dark menu on Windows and Linux, native menu on macOS              |
 | `src/high_score.py`     | Load and save the high score                                      |
+| `src/storage.py`        | Load and save the game in progress and the sound setting          |
 | `src/discord_status.py` | Discord Rich Presence                                             |
 | `src/helpers.py`        | Colors, images, dark title bar, taskbar icon and about dialog     |
 | `src/version.py`        | Version of the game, which must match the release tag             |
-| `src/paths.py`          | Paths to the assets and the high score file                       |
+| `src/paths.py`          | Paths to the assets and the player data                           |
 | `assets/`               | Sounds (`audio/`), tiles (`tiles/`), icon and logo (`images/`)    |
 | `Python-2048.spec`      | PyInstaller configuration for the executables                     |
 | `docs/`                 | Images for the README, not used by the game                       |
@@ -49,7 +50,8 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 * **Discord is optional.** The game must start and keep running when Discord is missing or closes mid-game. Keep the error handling in `DiscordStatus`.
 * **Keep `find_discord()` in `src/discord_status.py`.** It replaces the Discord detection of pypresence on Windows, which can miss a running Discord because `os.path.exists()` can return `False` for an existing pipe.
 * **pygame depends on the Python version**: `pygame` below 3.14, `pygame-ce` from 3.14. Both provide the `pygame` module, so never install them together. Code must work with both, and with Python 3.10.
-* **The high score is the player's own data.** `user_data_folder()` in `src/paths.py` gives its folder on each system. Don't reset or delete it, and replace `paths.HIGH_SCORE_FILE` in tests that run the game.
+* **The high score, the saved game and the settings are the player's own data.** `user_data_folder()` in `src/paths.py` gives their folder on each system. Don't reset or delete them, and replace `paths.HIGH_SCORE_FILE`, `paths.GAME_FILE` and `paths.SETTINGS_FILE` in tests that run the game.
+* **Tk measures in real pixels.** On Windows, multiply default sizes by `display_scale()` from `src/helpers.py`, because the display is often scaled.
 
 ## Conventions
 

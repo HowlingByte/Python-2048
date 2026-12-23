@@ -61,6 +61,22 @@ def use_own_taskbar_icon() -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
 
 
+def use_sharp_display() -> None:
+    """
+    Draw the game at the real resolution of the screen on Windows.
+
+    Otherwise, Windows stretches the window when the display is scaled, for example
+    at 125%, which makes it blurry. Must be called before the first window is created.
+    """
+    if WINDOWS:
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)  # PROCESS_SYSTEM_DPI_AWARE
+
+
+def display_scale(window: tkinter.Misc) -> float:
+    """Return the scale of the display on Windows, such as 1.25 for 125%."""
+    return round(window.winfo_fpixels("1i") / 96, 2) if WINDOWS else 1
+
+
 def set_window_icon(window: tkinter.Wm) -> None:
     """Set the icon of the window and of its taskbar entry."""
     if WINDOWS:

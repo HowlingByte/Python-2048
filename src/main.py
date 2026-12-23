@@ -12,9 +12,9 @@ import tkinter.messagebox
 import pygame
 
 import high_score
+import storage
 from board_view import BoardView
 from discord_status import DiscordStatus
-from game import Game
 from helpers import (
     GRAY1,
     GRAY2,
@@ -22,10 +22,12 @@ from helpers import (
     GRAY4,
     MACOS,
     WHITE,
+    display_scale,
     set_window_icon,
     show_about,
     use_dark_title_bar,
     use_own_taskbar_icon,
+    use_sharp_display,
 )
 from menu import create_menu
 from moves import SIZE
@@ -44,7 +46,7 @@ class GameWindow:
 
     def __init__(self):
         self.tile_size = DEFAULT_TILE_SIZE
-        self.game = Game()
+        self.game = storage.load_game()
         self.high_score = high_score.load()
         self.discord = DiscordStatus()
         self.playing = True  # False from the last move until its dialog is closed
@@ -56,7 +58,7 @@ class GameWindow:
         self.window.title("2048")
         use_dark_title_bar(self.window)
 
-        self.sound_enabled = tkinter.BooleanVar(value=True)
+        self.sound_enabled = tkinter.BooleanVar(value=storage.load_sound())
         self.toggle_sound()
 
         self._create_menu()
@@ -81,11 +83,14 @@ class GameWindow:
         if self.menu_bar:
             self.menu_bar.grid(row=0, sticky="ew")
         self.dropdown_menu.add_checkbutton(
-            label="Sound", variable=self.sound_enabled, command=self.toggle_sound
+            label="Sound", variable=self.sound_enabled, command=self.change_sound
         )
-        self.dropdown_menu.add_command(label="New game", command=self.restart)
         self.dropdown_menu.add_command(
-            label="Reset high score", command=self.reset_high_score
+            label=f"Undo ({'Cmd' if MACOS else 'Ctrl'}+Z)", command=self.undo
+        )
+        self.dropdown_menu.add_command(label="New game", command=self.ask_restart)
+        self.dropdown_menu.add_command(
+            label="Reset high score", command=self.ask_reset_high_score
         )
         self.dropdown_menu.add_separator()
         self.dropdown_menu.add_command(label="Minimize", command=self.minimize)
@@ -134,7 +139,8 @@ class GameWindow:
         # Keep some space for the title bar and the taskbar
         available_height = int(self.window.winfo_screenheight() * 0.85)
         largest = (available_height - self.header_height()) // SIZE
-        self.tile_size = max(MIN_TILE_SIZE, min(DEFAULT_TILE_SIZE, largest))
+        default = round(DEFAULT_TILE_SIZE * display_scale(self.window))
+        self.tile_size = max(MIN_TILE_SIZE, min(default, largest))
         self.board_view.set_tile_size(self.tile_size)
 
         self.window.minsize(*self.window_size(MIN_TILE_SIZE))
@@ -145,6 +151,9 @@ class GameWindow:
         """Connect the window events to the game."""
         self.window.protocol("WM_DELETE_WINDOW", self.ask_quit)
         self.window.bind_all("<KeyRelease>", self.on_key_release)
+        modifier = "Command" if MACOS else "Control"
+        for key in ("z", "Z"):  # Z when Caps Lock is on
+            self.window.bind_all(f"<{modifier}-{key}>", lambda _event: self.undo())
         signal.signal(signal.SIGINT, lambda *_args: self.quit())
 
         if MACOS:
@@ -168,7 +177,7 @@ class GameWindow:
     # Display
 
     def refresh(self) -> None:
-        """Update the move count, the score and the high score."""
+        """Update the move count, the score and the high score, and save the game."""
         score = self.game.score
         if score > self.high_score:
             self.high_score = score
@@ -178,6 +187,7 @@ class GameWindow:
         self.move_count_text.set(f"  Moves: {self.game.move_count}")
         self.score_text.set(f"  Score: {score}")
         self.refresh_timer()
+        storage.save_game(self.game)
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
@@ -234,6 +244,11 @@ class GameWindow:
         except pygame.error as error:  # For example, no audio device
             self.sound_enabled.set(False)
             print(f"Sound disabled: {error}")
+
+    def change_sound(self) -> None:
+        """Start or stop the sound, and remember this choice."""
+        self.toggle_sound()
+        storage.save_sound(self.sound_enabled.get())
 
     def play_sound(self, sound_file: str) -> None:
         """Play the given sound (file name in assets/audio)."""
@@ -310,6 +325,30 @@ class GameWindow:
         self.board_view.show(self.game.board)
         self.refresh()
 
+    def ask_restart(self) -> None:
+        """Start a new game, if the player agrees to lose the current one."""
+        self.board_view.finish()
+        if self.game.move_count == 0 or tkinter.messagebox.askyesno(
+            "New game", "Do you really want to abandon this game?"
+        ):
+            self.restart()
+
+    def undo(self) -> None:
+        """Take back the last move, unless it ended the game."""
+        if not self.playing:
+            return
+        self.board_view.finish()
+        if self.game.undo():
+            self.board_view.show(self.game.board)
+            self.refresh()
+
+    def ask_reset_high_score(self) -> None:
+        """Reset the high score if the player confirms."""
+        if tkinter.messagebox.askyesno(
+            "Reset high score", "Do you really want to reset the high score?"
+        ):
+            self.reset_high_score()
+
     def reset_high_score(self) -> None:
         """Reset the high score to the score of the current game."""
         self.high_score = self.game.score
@@ -326,7 +365,8 @@ class GameWindow:
             self.quit()
 
     def quit(self) -> None:
-        """Close the window and exit the program."""
+        """Save the game, close the window and exit the program."""
+        storage.save_game(self.game)
         self.window.destroy()
         pygame.mixer.quit()
         sys.exit()
@@ -339,6 +379,7 @@ class GameWindow:
 def main() -> None:
     """Run the game."""
     use_own_taskbar_icon()
+    use_sharp_display()
     GameWindow().run()
 
 

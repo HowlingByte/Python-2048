@@ -20,9 +20,11 @@ import os, sys, time, tkinter, tkinter.messagebox, types, runpy
 CASE, SRC, USER_DATA = sys.argv[1:]
 sys.path.insert(0, SRC)
 import pathlib, paths
-# Keep the player's real high score out of the test
+# Keep the player's real data out of the test
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
-import high_score
+paths.GAME_FILE = pathlib.Path(USER_DATA, "game.json")
+paths.SETTINGS_FILE = pathlib.Path(USER_DATA, "settings.json")
+import helpers, high_score, storage
 import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
 
@@ -48,7 +50,7 @@ def answer(title, message, **kwargs):
 
 def play(window, n=0):
     ui = sys._getframe(1).f_locals["self"]
-    assert ui.tile_size <= 150
+    assert ui.tile_size <= round(150 * helpers.display_scale(window))
     view = ui.board_view
 
     def press(key):
@@ -60,6 +62,17 @@ def play(window, n=0):
         while not condition() and time.time() < end:
             window.update()
         assert condition()
+
+    # The saved game is resumed. The player confirms before losing it
+    assert ui.score_text.get().strip() == "Score: 12"
+    assert ui.timer_text.get().strip().startswith("Time: 01:")
+    assert len(view.find_withtag("tile")) == 3
+    ui.ask_restart()
+    assert dialogs == ["New game"] and ui.game.move_count == 0
+    ui.ask_restart()  # There is nothing to lose yet
+    ui.ask_reset_high_score()
+    assert dialogs == ["New game", "Reset high score"]
+    dialogs.clear()
 
     # The first start creates the high score file, and a reset is saved
     # even when the current game has no points
@@ -89,6 +102,13 @@ def play(window, n=0):
     assert ui.game.board[0][0] == 4
     centers = {tuple(view.coords(item)) for item in view.find_withtag("tile")}
     assert len(centers) == 2 and view.center((0, 0)) in centers
+
+    # Each move is saved, and the last one can be taken back
+    ui.undo()
+    assert ui.game.board[0] == [0, 2, 0, 2] and ui.game.score == score
+    assert ui.score_text.get().strip() == f"Score: {score}"
+    assert len(view.find_withtag("tile")) == 2
+    assert storage.load_game().board == ui.game.board
 
     # A key pressed during an animation is played at once
     count = ui.game.move_count
@@ -127,6 +147,7 @@ def play(window, n=0):
         menu.items["Sound"].event_generate("<ButtonRelease-1>")
         assert not menu.is_open()
         assert not ui.sound_enabled.get()
+        assert not storage.load_sound()
         menu.toggle()
         view.event_generate("<Button-1>")  # A click elsewhere closes the menu
         assert not menu.is_open()
@@ -166,6 +187,15 @@ def test_window(tmp_path, monkeypatch, case):
         shutil.copytree(ROOT / folder, game_copy / folder)
 
     user_data = tmp_path / "user_data"
+    user_data.mkdir()
+    saved_game = {
+        "board": [[2, 4, 131072, 0]] + [[0] * 4] * 3,
+        "score": 12,
+        "move_count": 5,
+        "elapsed_seconds": 65,
+        "win_announced": True,
+    }
+    (user_data / "game.json").write_text(json.dumps(saved_game), encoding="utf-8")
     monkeypatch.setenv("SDL_AUDIODRIVER", "dummy")
     monkeypatch.setenv("PYTHONIOENCODING", "utf-8")
     result = subprocess.run(

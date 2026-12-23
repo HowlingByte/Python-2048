@@ -12,6 +12,8 @@ import moves
 
 WINNING_TILE = 2048
 FOUR_PROBABILITY = 0.1  # Chance that a new tile is a 4 instead of a 2
+# Powers of 2, up to the largest tile that fits on the board: 131072
+TILE_VALUES = [2**power for power in range(1, moves.SIZE**2 + 2)]
 
 
 class Game:
@@ -27,6 +29,7 @@ class Game:
         self.move_count = 0
         self.start_time = int(time.time())
         self.win_announced = False
+        self.previous = None  # Board, score and move count before the last move
         self.add_tile()
         self.add_tile()
 
@@ -48,12 +51,60 @@ class Game:
 
     def play(self, direction: str) -> moves.Move:
         """Play a move ("left", "right", "up" or "down")."""
+        previous = (copy.deepcopy(self.board), self.score, self.move_count)
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
+            self.previous = previous
             self.score += sum(self.board[row][col] for row, col in move.merged_cells)
             move.new_cell = self.add_tile()
             self.move_count += 1
         return move
+
+    def undo(self) -> bool:
+        """
+        Take back the last move and return whether there was one.
+
+        Only one move can be taken back, until the next one is played.
+        """
+        if self.previous is None:
+            return False
+        self.board, self.score, self.move_count = self.previous
+        self.previous = None
+        return True
+
+    def to_dict(self) -> dict:
+        """Return the data to save in order to resume the game later."""
+        return {
+            "board": self.board,
+            "score": self.score,
+            "move_count": self.move_count,
+            "elapsed_seconds": self.elapsed_seconds,
+            "win_announced": self.win_announced,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Game":
+        """
+        Return the game with the given data, made by to_dict().
+
+        Raise a ValueError, a KeyError or a TypeError if the data is invalid.
+        """
+        board = data["board"]
+        numbers = [data[key] for key in ("score", "move_count", "elapsed_seconds")]
+        tiles = [value for row in board for value in row]
+        if [len(row) for row in board] != [moves.SIZE] * moves.SIZE:
+            raise ValueError("Wrong board size")
+        if any(type(value) is not int for value in tiles + numbers):
+            raise TypeError("Whole numbers expected")
+        if not set(tiles) <= {0, *TILE_VALUES} or min(numbers) < 0:
+            raise ValueError("Impossible value")
+
+        game = cls()
+        game.board = board
+        game.score, game.move_count, elapsed_seconds = numbers
+        game.start_time -= elapsed_seconds  # The time away does not count
+        game.win_announced = data["win_announced"] is True
+        return game
 
     @property
     def largest_tile(self) -> int:
@@ -63,7 +114,8 @@ class Game:
     @property
     def elapsed_seconds(self) -> int:
         """Time since the start of the game."""
-        return int(time.time()) - self.start_time
+        # Not negative, even if the clock of the computer was set back
+        return max(0, int(time.time()) - self.start_time)
 
     def is_won(self) -> bool:
         """Return whether the winning tile was reached."""

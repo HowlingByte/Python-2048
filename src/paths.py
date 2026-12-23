@@ -31,3 +31,5 @@ def user_data_folder() -> Path:
 
 
 HIGH_SCORE_FILE = user_data_folder() / "high_score.json"
+GAME_FILE = user_data_folder() / "game.json"
+SETTINGS_FILE = user_data_folder() / "settings.json"
