@@ -111,8 +111,9 @@ def play(window, n=0):
     assert ui.game.largest_tile == 2048
 
     # The loss is announced right after the last move, then a new game starts
+    # The new tile, a 2 or a 4, cannot merge with its neighbors
     ui.game.board = [
-        [4, 8, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
+        [8, 4, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
     ]
     press("Right")
     assert dialogs[2:] == ["You lost"]

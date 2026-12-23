@@ -11,6 +11,7 @@ import time
 import moves
 
 WINNING_TILE = 2048
+FOUR_PROBABILITY = 0.1  # Chance that a new tile is a 4 instead of a 2
 
 
 class Game:
@@ -31,7 +32,7 @@ class Game:
 
     def add_tile(self) -> tuple[int, int]:
         """
-        Add a 2 tile on a random empty cell and return its position.
+        Add a 2 or a 4 tile on a random empty cell and return its position.
 
         The board must not be full.
         """
@@ -42,7 +43,7 @@ class Game:
             if value == 0
         ]
         row, col = random.choice(empty_cells)
-        self.board[row][col] = 2
+        self.board[row][col] = 4 if random.random() < FOUR_PROBABILITY else 2
         return row, col
 
     def play(self, direction: str) -> moves.Move:
