@@ -105,6 +105,40 @@ def test_loss(game):
     assert game.board[3] == [4, 2, 4, 4]
 
 
+def test_undo(game):
+    """Only the last move can be taken back."""
+    assert not game.undo()
+    game.board = [[2, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    game.play("right")
+    before = [list(row) for row in game.board]
+    game.play("left")
+    assert (game.score, game.move_count) == (4, 2)
+
+    assert game.undo()
+    assert game.board == before
+    assert (game.score, game.move_count) == (4, 1)
+    assert not game.undo()
+
+
+def test_undo_ignores_blocked_moves(game):
+    """A move that changes nothing does not replace the one to take back."""
+    game.board = [[0, 0, 2, 2]] + [[0] * 4 for _ in range(3)]
+    game.play("left")
+    game.board = [[4, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    assert not game.play("left").moved
+    assert game.undo()
+    assert game.board[0] == [0, 0, 2, 2]
+    assert (game.score, game.move_count) == (0, 0)
+
+
+def test_restart_forgets_the_last_move(game):
+    """A move of the previous game cannot be taken back."""
+    game.board = [[0, 0, 2, 2]] + [[0] * 4 for _ in range(3)]
+    game.play("left")
+    game.restart()
+    assert not game.undo()
+
+
 def test_restart_resets_the_win(game):
     """A win can be announced again after a restart."""
     game.board[0][0] = 2048

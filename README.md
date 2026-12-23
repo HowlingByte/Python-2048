@@ -18,6 +18,7 @@ This started as a school project.
 * Animated tiles and sound effects
 * Dark window that you can resize, with tiles that follow its size
 * High score saved between games
+* Undo for the last move
 * Option to keep playing after reaching 2048
 * Score shown on your Discord profile, if Discord is open
 
@@ -81,6 +82,8 @@ python src/main.py
 Use the **arrow keys** (← ↑ → ↓) to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
 
 Each merge scores the value of the new tile: two 8 tiles make a 16 and score 16 points.
+
+Press **Ctrl+Z** (**Cmd+Z** on macOS) to take back your last move. Only one move can be taken back at a time.
 
 Use the menu to turn off the sound, start a new game or reset the high score.
 

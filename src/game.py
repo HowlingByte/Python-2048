@@ -29,6 +29,7 @@ class Game:
         self.move_count = 0
         self.start_time = int(time.time())
         self.win_announced = False
+        self.previous = None  # Board, score and move count before the last move
         self.add_tile()
         self.add_tile()
 
@@ -50,12 +51,26 @@ class Game:
 
     def play(self, direction: str) -> moves.Move:
         """Play a move ("left", "right", "up" or "down")."""
+        previous = (copy.deepcopy(self.board), self.score, self.move_count)
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
+            self.previous = previous
             self.score += sum(self.board[row][col] for row, col in move.merged_cells)
             move.new_cell = self.add_tile()
             self.move_count += 1
         return move
+
+    def undo(self) -> bool:
+        """
+        Take back the last move and return whether there was one.
+
+        Only one move can be taken back, until the next one is played.
+        """
+        if self.previous is None:
+            return False
+        self.board, self.score, self.move_count = self.previous
+        self.previous = None
+        return True
 
     @property
     def largest_tile(self) -> int:

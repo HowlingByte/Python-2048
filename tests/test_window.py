@@ -100,6 +100,12 @@ def play(window, n=0):
     centers = {tuple(view.coords(item)) for item in view.find_withtag("tile")}
     assert len(centers) == 2 and view.center((0, 0)) in centers
 
+    # The last move can be taken back
+    ui.undo()
+    assert ui.game.board[0] == [0, 2, 0, 2] and ui.game.score == score
+    assert ui.score_text.get().strip() == f"Score: {score}"
+    assert len(view.find_withtag("tile")) == 2
+
     # A key pressed during an animation is played at once
     count = ui.game.move_count
     ui.game.board = [[0, 2, 0, 0]] + [[0] * 4 for _ in range(3)]

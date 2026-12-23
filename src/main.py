@@ -85,6 +85,9 @@ class GameWindow:
         self.dropdown_menu.add_checkbutton(
             label="Sound", variable=self.sound_enabled, command=self.toggle_sound
         )
+        self.dropdown_menu.add_command(
+            label=f"Undo ({'Cmd' if MACOS else 'Ctrl'}+Z)", command=self.undo
+        )
         self.dropdown_menu.add_command(label="New game", command=self.ask_restart)
         self.dropdown_menu.add_command(
             label="Reset high score", command=self.ask_reset_high_score
@@ -148,6 +151,9 @@ class GameWindow:
         """Connect the window events to the game."""
         self.window.protocol("WM_DELETE_WINDOW", self.ask_quit)
         self.window.bind_all("<KeyRelease>", self.on_key_release)
+        modifier = "Command" if MACOS else "Control"
+        for key in ("z", "Z"):  # Z when Caps Lock is on
+            self.window.bind_all(f"<{modifier}-{key}>", lambda _event: self.undo())
         signal.signal(signal.SIGINT, lambda *_args: self.quit())
 
         if MACOS:
@@ -320,6 +326,15 @@ class GameWindow:
             "New game", "Do you really want to abandon this game?"
         ):
             self.restart()
+
+    def undo(self) -> None:
+        """Take back the last move, unless it ended the game."""
+        if not self.playing:
+            return
+        self.board_view.finish()
+        if self.game.undo():
+            self.board_view.show(self.game.board)
+            self.refresh()
 
     def ask_reset_high_score(self) -> None:
         """Reset the high score if the player confirms."""
