@@ -66,6 +66,9 @@ class GameWindow:
         self._bind_events()
 
         self.refresh()
+        if self.high_score == 0:
+            # Create the file at the first start: check_executable.py waits for it
+            high_score.save(0)
         self.update_timer()
         self.window.deiconify()
         self.window.focus_force()
@@ -309,7 +312,8 @@ class GameWindow:
 
     def reset_high_score(self) -> None:
         """Reset the high score to the score of the current game."""
-        self.high_score = 0
+        self.high_score = self.game.score
+        high_score.save(self.high_score)
         self.refresh()
 
     def minimize(self) -> None:

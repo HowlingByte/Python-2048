@@ -11,6 +11,7 @@ import time
 import moves
 
 WINNING_TILE = 2048
+FOUR_PROBABILITY = 0.1  # Chance that a new tile is a 4 instead of a 2
 
 
 class Game:
@@ -22,6 +23,7 @@ class Game:
     def restart(self) -> None:
         """Start a new game with two tiles."""
         self.board = [[0] * moves.SIZE for _ in range(moves.SIZE)]
+        self.score = 0  # Sum of the tiles created by merges
         self.move_count = 0
         self.start_time = int(time.time())
         self.win_announced = False
@@ -30,7 +32,7 @@ class Game:
 
     def add_tile(self) -> tuple[int, int]:
         """
-        Add a 2 tile on a random empty cell and return its position.
+        Add a 2 or a 4 tile on a random empty cell and return its position.
 
         The board must not be full.
         """
@@ -41,21 +43,17 @@ class Game:
             if value == 0
         ]
         row, col = random.choice(empty_cells)
-        self.board[row][col] = 2
+        self.board[row][col] = 4 if random.random() < FOUR_PROBABILITY else 2
         return row, col
 
     def play(self, direction: str) -> moves.Move:
         """Play a move ("left", "right", "up" or "down")."""
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
+            self.score += sum(self.board[row][col] for row, col in move.merged_cells)
             move.new_cell = self.add_tile()
             self.move_count += 1
         return move
-
-    @property
-    def score(self) -> int:
-        """Sum of all the tiles."""
-        return sum(map(sum, self.board))
 
     @property
     def largest_tile(self) -> int:

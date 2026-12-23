@@ -18,20 +18,35 @@ def fixture_game():
     return Game()
 
 
+@pytest.fixture(name="only_twos")
+def fixture_only_twos(monkeypatch):
+    """Make every new tile a 2."""
+    monkeypatch.setattr("random.random", lambda: 0.5)
+
+
 def count_tiles(game):
     """Return the number of tiles on the board."""
     return sum(value != 0 for row in game.board for value in row)
 
 
 def test_new_game(game):
-    """A game starts with two 2 tiles."""
+    """A game starts with two tiles and no points."""
     assert count_tiles(game) == 2
-    assert game.score == 4
+    assert game.score == 0
     assert game.move_count == 0
     assert not game.is_won()
     assert not game.is_lost()
 
 
+@pytest.mark.parametrize("number, value", [(0, 4), (0.099, 4), (0.1, 2), (0.999, 2)])
+def test_new_tile_value(game, monkeypatch, number, value):
+    """One new tile out of ten is a 4, the others are a 2."""
+    monkeypatch.setattr("random.random", lambda: number)
+    row, col = game.add_tile()
+    assert game.board[row][col] == value
+
+
+@pytest.mark.usefixtures("only_twos")
 def test_play_adds_a_tile(game):
     """A move that changes the board adds a tile and is counted."""
     game.board = [[0, 0, 0, 2]] + [[0] * 4 for _ in range(3)]
@@ -53,6 +68,24 @@ def test_play_without_change(game):
     assert game.move_count == 0
 
 
+def test_score(game):
+    """Each merge scores the value of the tile it creates."""
+    game.board = [[2, 2, 4, 4], [8, 0, 0, 8]] + [[0] * 4 for _ in range(2)]
+    game.play("left")
+    assert game.score == 4 + 8 + 16
+
+    game.board = [[0, 0, 0, 2]] + [[0] * 4 for _ in range(3)]
+    game.play("left")  # Without a merge, the score stays the same
+    assert game.score == 28
+
+    game.board = [[2, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    game.play("left")
+    assert game.score == 32
+    game.restart()
+    assert game.score == 0
+
+
+@pytest.mark.usefixtures("only_twos")
 def test_merge_on_full_board(game):
     """A merge on a full board also adds a tile and is counted."""
     game.board = [[2, 2, 4, 8]] + [list(row) for row in FULL_BOARD[1:]]

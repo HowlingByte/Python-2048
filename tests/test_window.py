@@ -22,6 +22,7 @@ sys.path.insert(0, SRC)
 import pathlib, paths
 # Keep the player's real high score out of the test
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
+import high_score
 import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
 
@@ -60,6 +61,14 @@ def play(window, n=0):
             window.update()
         assert condition()
 
+    # The first start creates the high score file, and a reset is saved
+    # even when the current game has no points
+    assert high_score.HIGH_SCORE_FILE.exists()
+    high_score.save(64)
+    ui.high_score = 64
+    ui.reset_high_score()
+    assert ui.high_score == high_score.load() == 0
+
     for key in ("q", "4", "space"):  # Only the arrow keys play
         press(key)
     assert ui.game.move_count == 0
@@ -70,7 +79,10 @@ def play(window, n=0):
 
     # A move is animated: here, two tiles slide and merge
     ui.game.board = [[0, 2, 0, 2]] + [[0] * 4 for _ in range(3)]
+    score = ui.game.score
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
+    assert ui.game.score == score + 4
+    assert ui.score_text.get().strip() == f"Score: {ui.game.score}"
     assert view.job
     assert len(view.find_withtag("tile")) == 2
     wait_for(lambda: not view.job)
@@ -99,8 +111,9 @@ def play(window, n=0):
     assert ui.game.largest_tile == 2048
 
     # The loss is announced right after the last move, then a new game starts
+    # The new tile, a 2 or a 4, cannot merge with its neighbors
     ui.game.board = [
-        [4, 8, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
+        [8, 4, 16, 0], [32, 64, 128, 256], [4, 8, 16, 32], [64, 128, 256, 512]
     ]
     press("Right")
     assert dialogs[2:] == ["You lost"]
