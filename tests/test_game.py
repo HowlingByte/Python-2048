@@ -24,9 +24,9 @@ def count_tiles(game):
 
 
 def test_new_game(game):
-    """A game starts with two 2 tiles."""
+    """A game starts with two tiles and no points."""
     assert count_tiles(game) == 2
-    assert game.score == 4
+    assert game.score == 0
     assert game.move_count == 0
     assert not game.is_won()
     assert not game.is_lost()
@@ -51,6 +51,23 @@ def test_play_without_change(game):
     assert move.new_cell is None
     assert count_tiles(game) == 1
     assert game.move_count == 0
+
+
+def test_score(game):
+    """Each merge scores the value of the tile it creates."""
+    game.board = [[2, 2, 4, 4], [8, 0, 0, 8]] + [[0] * 4 for _ in range(2)]
+    game.play("left")
+    assert game.score == 4 + 8 + 16
+
+    game.board = [[0, 0, 0, 2]] + [[0] * 4 for _ in range(3)]
+    game.play("left")  # Without a merge, the score stays the same
+    assert game.score == 28
+
+    game.board = [[2, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    game.play("left")
+    assert game.score == 32
+    game.restart()
+    assert game.score == 0
 
 
 def test_merge_on_full_board(game):

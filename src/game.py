@@ -22,6 +22,7 @@ class Game:
     def restart(self) -> None:
         """Start a new game with two tiles."""
         self.board = [[0] * moves.SIZE for _ in range(moves.SIZE)]
+        self.score = 0  # Sum of the tiles created by merges
         self.move_count = 0
         self.start_time = int(time.time())
         self.win_announced = False
@@ -48,14 +49,10 @@ class Game:
         """Play a move ("left", "right", "up" or "down")."""
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
+            self.score += sum(self.board[row][col] for row, col in move.merged_cells)
             move.new_cell = self.add_tile()
             self.move_count += 1
         return move
-
-    @property
-    def score(self) -> int:
-        """Sum of all the tiles."""
-        return sum(map(sum, self.board))
 
     @property
     def largest_tile(self) -> int:
