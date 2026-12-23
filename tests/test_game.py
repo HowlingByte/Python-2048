@@ -105,6 +105,7 @@ def test_loss(game):
     assert game.board[3] == [4, 2, 4, 4]
 
 
+@pytest.mark.usefixtures("only_twos")
 def test_undo(game):
     """Only the last move can be taken back."""
     assert not game.undo()
