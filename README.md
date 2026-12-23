@@ -18,6 +18,7 @@ This started as a school project.
 * Animated tiles and sound effects
 * Dark window that you can resize, with tiles that follow its size
 * High score saved between games
+* Game saved after each move, so you can close the window and continue later
 * Undo for the last move
 * Option to keep playing after reaching 2048
 * Score shown on your Discord profile, if Discord is open
@@ -87,9 +88,9 @@ Press **Ctrl+Z** (**Cmd+Z** on macOS) to take back your last move. Only one move
 
 Use the menu to turn off the sound, start a new game or reset the high score.
 
-### High score
+### Saved data
 
-The high score is saved in `high_score.json`, outside the project folder:
+The high score (`high_score.json`), the game in progress (`game.json`) and the sound setting (`settings.json`) are saved outside the project folder:
 
 | System  | Folder                                      |
 | ------- | ------------------------------------------- |

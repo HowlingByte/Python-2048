@@ -139,6 +139,14 @@ def test_restart_forgets_the_last_move(game):
     assert not game.undo()
 
 
+def test_elapsed_time(game, monkeypatch):
+    """The time is never negative, even if the clock is set back."""
+    monkeypatch.setattr("time.time", lambda: game.start_time + 65)
+    assert game.elapsed_seconds == 65
+    monkeypatch.setattr("time.time", lambda: game.start_time - 65)
+    assert game.elapsed_seconds == 0
+
+
 def test_restart_resets_the_win(game):
     """A win can be announced again after a restart."""
     game.board[0][0] = 2048

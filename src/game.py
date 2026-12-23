@@ -72,6 +72,40 @@ class Game:
         self.previous = None
         return True
 
+    def to_dict(self) -> dict:
+        """Return the data to save in order to resume the game later."""
+        return {
+            "board": self.board,
+            "score": self.score,
+            "move_count": self.move_count,
+            "elapsed_seconds": self.elapsed_seconds,
+            "win_announced": self.win_announced,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Game":
+        """
+        Return the game with the given data, made by to_dict().
+
+        Raise a ValueError, a KeyError or a TypeError if the data is invalid.
+        """
+        board = data["board"]
+        numbers = [data[key] for key in ("score", "move_count", "elapsed_seconds")]
+        tiles = [value for row in board for value in row]
+        if [len(row) for row in board] != [moves.SIZE] * moves.SIZE:
+            raise ValueError("Wrong board size")
+        if any(type(value) is not int for value in tiles + numbers):
+            raise TypeError("Whole numbers expected")
+        if not set(tiles) <= {0, *TILE_VALUES} or min(numbers) < 0:
+            raise ValueError("Impossible value")
+
+        game = cls()
+        game.board = board
+        game.score, game.move_count, elapsed_seconds = numbers
+        game.start_time -= elapsed_seconds  # The time away does not count
+        game.win_announced = data["win_announced"] is True
+        return game
+
     @property
     def largest_tile(self) -> int:
         """Highest value on the board."""
@@ -80,7 +114,8 @@ class Game:
     @property
     def elapsed_seconds(self) -> int:
         """Time since the start of the game."""
-        return int(time.time()) - self.start_time
+        # Not negative, even if the clock of the computer was set back
+        return max(0, int(time.time()) - self.start_time)
 
     def is_won(self) -> bool:
         """Return whether the winning tile was reached."""

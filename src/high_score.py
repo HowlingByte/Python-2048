@@ -7,6 +7,7 @@ high_score.py
 import json
 
 from paths import HIGH_SCORE_FILE
+from storage import write_json
 
 
 def load() -> int:
@@ -19,6 +20,5 @@ def load() -> int:
 
 
 def save(score: int) -> None:
-    """Save the high score, creating its folder if needed."""
-    HIGH_SCORE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    HIGH_SCORE_FILE.write_text(json.dumps({"high_score": score}), encoding="utf-8")
+    """Save the high score."""
+    write_json(HIGH_SCORE_FILE, {"high_score": score})

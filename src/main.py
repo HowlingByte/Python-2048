@@ -12,9 +12,9 @@ import tkinter.messagebox
 import pygame
 
 import high_score
+import storage
 from board_view import BoardView
 from discord_status import DiscordStatus
-from game import Game
 from helpers import (
     GRAY1,
     GRAY2,
@@ -46,7 +46,7 @@ class GameWindow:
 
     def __init__(self):
         self.tile_size = DEFAULT_TILE_SIZE
-        self.game = Game()
+        self.game = storage.load_game()
         self.high_score = high_score.load()
         self.discord = DiscordStatus()
         self.playing = True  # False from the last move until its dialog is closed
@@ -58,7 +58,7 @@ class GameWindow:
         self.window.title("2048")
         use_dark_title_bar(self.window)
 
-        self.sound_enabled = tkinter.BooleanVar(value=True)
+        self.sound_enabled = tkinter.BooleanVar(value=storage.load_sound())
         self.toggle_sound()
 
         self._create_menu()
@@ -83,7 +83,7 @@ class GameWindow:
         if self.menu_bar:
             self.menu_bar.grid(row=0, sticky="ew")
         self.dropdown_menu.add_checkbutton(
-            label="Sound", variable=self.sound_enabled, command=self.toggle_sound
+            label="Sound", variable=self.sound_enabled, command=self.change_sound
         )
         self.dropdown_menu.add_command(
             label=f"Undo ({'Cmd' if MACOS else 'Ctrl'}+Z)", command=self.undo
@@ -177,7 +177,7 @@ class GameWindow:
     # Display
 
     def refresh(self) -> None:
-        """Update the move count, the score and the high score."""
+        """Update the move count, the score and the high score, and save the game."""
         score = self.game.score
         if score > self.high_score:
             self.high_score = score
@@ -187,6 +187,7 @@ class GameWindow:
         self.move_count_text.set(f"  Moves: {self.game.move_count}")
         self.score_text.set(f"  Score: {score}")
         self.refresh_timer()
+        storage.save_game(self.game)
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
@@ -243,6 +244,11 @@ class GameWindow:
         except pygame.error as error:  # For example, no audio device
             self.sound_enabled.set(False)
             print(f"Sound disabled: {error}")
+
+    def change_sound(self) -> None:
+        """Start or stop the sound, and remember this choice."""
+        self.toggle_sound()
+        storage.save_sound(self.sound_enabled.get())
 
     def play_sound(self, sound_file: str) -> None:
         """Play the given sound (file name in assets/audio)."""
@@ -359,7 +365,8 @@ class GameWindow:
             self.quit()
 
     def quit(self) -> None:
-        """Close the window and exit the program."""
+        """Save the game, close the window and exit the program."""
+        storage.save_game(self.game)
         self.window.destroy()
         pygame.mixer.quit()
         sys.exit()
