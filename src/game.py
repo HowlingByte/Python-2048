@@ -12,6 +12,8 @@ import moves
 
 WINNING_TILE = 2048
 FOUR_PROBABILITY = 0.1  # Chance that a new tile is a 4 instead of a 2
+# Powers of 2, up to the largest tile that fits on the board: 131072
+TILE_VALUES = [2**power for power in range(1, moves.SIZE**2 + 2)]
 
 
 class Game:

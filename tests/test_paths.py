@@ -9,8 +9,16 @@ from pathlib import Path
 import pytest
 
 import paths
+from game import TILE_VALUES
 
 HOME = Path("home")
+
+
+def test_tile_images():
+    """Every tile that fits on the board has an image, as well as the empty cell."""
+    assert TILE_VALUES[-1] == 131072
+    for value in [0, *TILE_VALUES]:
+        assert (paths.TILES / f"{value}.png").is_file()
 
 
 @pytest.mark.parametrize(
