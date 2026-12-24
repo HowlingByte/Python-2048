@@ -16,6 +16,7 @@ This started as a school project.
 ## ✨ Features
 
 * Animated tiles and sound effects
+* Played with the arrow keys, the mouse or a touch screen
 * Dark window that you can resize, with tiles that follow its size
 * High score saved between games
 * Game saved after each move, so you can close the window and continue later
@@ -80,7 +81,7 @@ Start the game from the project folder:
 python src/main.py
 ```
 
-Use the **arrow keys** (← ↑ → ↓) to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
+Use the **arrow keys** (← ↑ → ↓), or swipe the board with the mouse or a finger, to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
 
 Each merge scores the value of the new tile: two 8 tiles make a 16 and score 16 points.
 

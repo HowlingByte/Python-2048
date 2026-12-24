@@ -32,7 +32,7 @@ from helpers import (
     use_sharp_display,
 )
 from menu import create_menu
-from moves import SIZE
+from moves import SIZE, swipe_direction
 from paths import AUDIO
 
 # Arrow keys, by Tk key name
@@ -41,6 +41,7 @@ KEY_DIRECTIONS = {"Left": "left", "Up": "up", "Right": "right", "Down": "down"}
 BOARD_ROW = 5  # The rows above hold the menu and the game information
 DEFAULT_TILE_SIZE = 150
 MIN_TILE_SIZE = 75
+MIN_SWIPE = 0.3  # Shortest swipe that plays a move, compared to the size of a tile
 
 
 class GameWindow:
@@ -53,6 +54,7 @@ class GameWindow:
         self.discord = DiscordStatus()
         self.playing = True  # False from the last move until the end screen is closed
         self.resize_job = None  # Pending update of the tile size
+        self.swipe_start = None  # Position of the mouse when its button was pressed
 
         self.window = tkinter.Tk()
         self.window.withdraw()  # Hidden until it is ready
@@ -155,6 +157,8 @@ class GameWindow:
         self.window.protocol("WM_DELETE_WINDOW", self.ask_quit)
         self.window.bind_all("<KeyRelease>", self.on_key_release)
         self.window.bind("<KeyPress>", self.on_key_press, add="+")
+        self.board_view.bind("<ButtonPress-1>", self.on_swipe_start)
+        self.board_view.bind("<ButtonRelease-1>", self.on_swipe_end)
         modifier = "Command" if MACOS else "Control"
         for key in ("z", "Z"):  # Z when Caps Lock is on
             self.window.bind_all(f"<{modifier}-{key}>", lambda _event: self.undo())
@@ -292,9 +296,28 @@ class GameWindow:
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
         direction = KEY_DIRECTIONS.get(event.keysym)
-        if direction is None or not self.playing:
-            return
+        if direction:
+            self.play(direction)
 
+    def on_swipe_start(self, event) -> None:
+        """Remember where a swipe starts on the board, with the mouse or a finger."""
+        self.swipe_start = (event.x, event.y)
+
+    def on_swipe_end(self, event) -> None:
+        """Play the move matching the swipe."""
+        if self.swipe_start is None:
+            return
+        x, y = self.swipe_start
+        self.swipe_start = None
+        min_distance = MIN_SWIPE * self.tile_size
+        direction = swipe_direction(event.x - x, event.y - y, min_distance)
+        if direction:
+            self.play(direction)
+
+    def play(self, direction: str) -> None:
+        """Play a move, unless the game waits for the end screen to be closed."""
+        if not self.playing:
+            return
         self.board_view.finish()  # Do not wait for the previous move
         move = self.game.play(direction)
         if not move.moved:

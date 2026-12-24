@@ -118,6 +118,20 @@ def play(window, n=0):
     assert ui.game.move_count == count + 2
     view.finish()
 
+    # The mouse also plays, by swiping the board
+    def swipe(x, y):
+        window.update()
+        view.event_generate("<ButtonPress-1>", x=100, y=100)
+        view.event_generate("<ButtonRelease-1>", x=100 + x, y=100 + y)
+        view.finish()
+
+    ui.game.board = [[0, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    count = ui.game.move_count
+    swipe(5, 5)
+    assert ui.game.move_count == count
+    swipe(ui.tile_size, 5)
+    assert ui.game.move_count == count + 1 and ui.game.board[0][3] == 2
+
     # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues
     def click(label):
