@@ -119,7 +119,7 @@ Open the Discord desktop app before you start the game to show your score on you
 
 Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up the project, run the tests and write commit messages.
 
-The tests run on Windows, Linux and macOS with Python 3.10 and 3.14:
+The tests run on Windows and Linux with Python 3.10 and 3.14, and on macOS with Python 3.11 and 3.14:
 
 ```sh
 python -m pip install pytest

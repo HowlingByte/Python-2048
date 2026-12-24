@@ -32,14 +32,23 @@ jobs:
 
   tests:
     name: ${{ matrix.os }}, Python ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}-latest
+    # GitHub often has no free Mac with an Apple chip, and cancels the job after
+    # 15 minutes. The release workflow still tests and builds the game on one.
+    runs-on: ${{ matrix.os == 'macos' && 'macos-26-intel' || format('{0}-latest', matrix.os) }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         os: [windows, ubuntu, macos]
-        # 3.10 installs pygame, 3.14 installs pygame-ce
+        # 3.10 and 3.11 install pygame, 3.14 installs pygame-ce
         python-version: ["3.10", "3.14"]
+        # Tkinter cannot open a window with the Python 3.10 of the Intel Macs
+        exclude:
+          - os: macos
+            python-version: "3.10"
+        include:
+          - os: macos
+            python-version: "3.11"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
