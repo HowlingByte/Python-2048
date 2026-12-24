@@ -166,6 +166,8 @@ class GameWindow:
         self.window.bind("<Configure>", self.on_configure)
         self.window.bind("<FocusIn>", self.on_focus_in)
         self.window.bind("<FocusOut>", self.on_focus_out, add="+")
+        self.window.bind("<Unmap>", self.on_hide)
+        self.window.bind("<Map>", self.on_show)
 
     def _set_colors(self, bar: str, background: str, text: str) -> None:
         """Set the colors of the menu bar, the background and the text."""
@@ -271,6 +273,16 @@ class GameWindow:
     def on_focus_out(self, _event) -> None:
         """Use darker colors when the window loses focus."""
         self._set_colors(bar=GRAY4, background=GRAY3, text=GRAY1)
+
+    def on_hide(self, event) -> None:
+        """Stop the timer when the window is minimized."""
+        if event.widget is self.window:
+            self.game.pause()
+
+    def on_show(self, event) -> None:
+        """Start the timer again when the window is back, unless the game is over."""
+        if event.widget is self.window and not self.end_screen.is_open():
+            self.game.resume()
 
     def on_key_press(self, event) -> None:
         """Use the main button of the end screen with the Enter key."""

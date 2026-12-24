@@ -86,6 +86,8 @@ Each merge scores the value of the new tile: two 8 tiles make a 16 and score 16 
 
 Press **Ctrl+Z** (**Cmd+Z** on macOS) to take back your last move. Only one move can be taken back at a time.
 
+The timer stops while the window is minimized.
+
 When you lose, you can start a new game or take back the last move. **Enter** starts the new game. After 2048, it keeps the game going.
 
 Use the menu to turn off the sound, start a new game or reset the high score.

@@ -165,6 +165,10 @@ def play(window, n=0):
     for button in screen.buttons.values():  # The buttons fit in the window
         assert 0 <= button.winfo_x() <= size - button.winfo_width()
 
+    ui.on_hide(types.SimpleNamespace(widget=window))
+    ui.on_show(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is not None
+
     # The last move can be taken back, or a new game starts
     click("Undo last move")
     assert not screen.is_open() and ui.playing
@@ -178,6 +182,14 @@ def play(window, n=0):
     press("Left")
     press("Right")
     assert ui.game.move_count > 0
+
+    # The timer stops when the window is minimized, not when a part of it is hidden
+    ui.on_hide(types.SimpleNamespace(widget=screen))
+    assert ui.game.paused_at is None
+    ui.on_hide(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is not None
+    ui.on_show(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is None
 
     # A win on a full board is followed by a loss
     ui.game.board = [
