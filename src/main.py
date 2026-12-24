@@ -34,6 +34,7 @@ from helpers import (
 from menu import create_menu
 from moves import SIZE, swipe_direction
 from paths import AUDIO
+from points_label import PointsLabel
 
 # Arrow keys, by Tk key name
 KEY_DIRECTIONS = {"Left": "left", "Up": "up", "Right": "right", "Down": "down"}
@@ -126,6 +127,8 @@ class GameWindow:
             )
             label.grid(row=row, sticky="w")
             self.information_labels.append(label)
+        score_label = self.information_labels[texts.index(self.score_text)]
+        self.points_label = PointsLabel(score_label)
 
     def _create_board(self) -> None:
         """Create the board, centered in the space left by the rows above."""
@@ -319,11 +322,14 @@ class GameWindow:
         if not self.playing:
             return
         self.board_view.finish()  # Do not wait for the previous move
+        score = self.game.score
         move = self.game.play(direction)
         if not move.moved:
             return
         self.play_sound("merge.mp3" if move.merged_cells else "move.mp3")
         self.refresh()
+        if move.merged_cells:
+            self.points_label.show(self.game.score - score)
 
         # After the last move, ignore the keys until the end screen is closed
         self.playing = not (self.game.is_lost() or self.is_new_win())
@@ -369,6 +375,7 @@ class GameWindow:
     def restart(self) -> None:
         """Start a new game."""
         self.game.restart()
+        self.points_label.hide()
         self.close_end_screen()
         self.board_view.show(self.game.board)
         self.refresh()
@@ -390,6 +397,7 @@ class GameWindow:
     def undo(self) -> None:
         """Take back the last move, even if it ended the game."""
         if self.game.undo():
+            self.points_label.hide()
             self.close_end_screen()
             self.board_view.show(self.game.board)  # Also drops the animation
             self.refresh()

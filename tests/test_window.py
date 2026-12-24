@@ -96,6 +96,7 @@ def play(window, n=0):
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
     assert ui.game.score == score + 4
     assert ui.score_text.get().strip() == f"Score: {ui.game.score}"
+    assert ui.points_label["text"] == "+4" and ui.points_label.job
     assert view.job
     assert len(view.find_withtag("tile")) == 2
     wait_for(lambda: not view.job)
@@ -106,6 +107,7 @@ def play(window, n=0):
     # Each move is saved, and the last one can be taken back
     ui.undo()
     assert ui.game.board[0] == [0, 2, 0, 2] and ui.game.score == score
+    assert not ui.points_label.job and not ui.points_label.winfo_manager()
     assert ui.score_text.get().strip() == f"Score: {score}"
     assert len(view.find_withtag("tile")) == 2
     assert storage.load_game().board == ui.game.board
@@ -131,6 +133,14 @@ def play(window, n=0):
     assert ui.game.move_count == count
     swipe(ui.tile_size, 5)
     assert ui.game.move_count == count + 1 and ui.game.board[0][3] == 2
+
+    # The points of a merge disappear after a moment
+    ui.game.board = [[8, 8, 16, 16]] + [[0] * 4 for _ in range(3)]
+    press("Left")
+    assert ui.points_label["text"] == "+48"
+    window.update()
+    assert ui.points_label.winfo_ismapped()
+    wait_for(lambda: not ui.points_label.winfo_ismapped())
 
     # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues

@@ -28,6 +28,7 @@ Run the lint and all the tests before you say a change is done. `tests/test_wind
 | `src/menu.py`           | Dark menu on Windows and Linux, native menu on macOS              |
 | `src/high_score.py`     | Load and save the high score                                      |
 | `src/storage.py`        | Load and save the game in progress and the sound setting          |
+| `src/points_label.py`   | Points of the last move, next to the score                        |
 | `src/discord_status.py` | Discord Rich Presence                                             |
 | `src/helpers.py`        | Colors, images, dark title bar, taskbar icon and about dialog     |
 | `src/version.py`        | Version of the game, which must match the release tag             |
