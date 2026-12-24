@@ -16,11 +16,13 @@ This started as a school project.
 ## ✨ Features
 
 * Animated tiles and sound effects
+* Played with the arrow keys, the mouse or a touch screen
 * Dark window that you can resize, with tiles that follow its size
 * High score saved between games
 * Game saved after each move, so you can close the window and continue later
 * Undo for the last move, even if it lost the game
-* Option to keep playing after reaching 2048
+* Statistics: games won, winning streak, largest tile and average time
+* Option to keep playing after reaching 2048, with a new goal each time: 4096, 8192...
 * Score shown on your Discord profile, if Discord is open
 
 ## 📥 Download
@@ -80,19 +82,21 @@ Start the game from the project folder:
 python src/main.py
 ```
 
-Use the **arrow keys** (← ↑ → ↓) to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
+Use the **arrow keys** (← ↑ → ↓), or swipe the board with the mouse or a finger, to slide all the tiles in one direction. Two tiles with the same number merge into one, and a new tile appears after each move. The game ends when no move is possible.
 
 Each merge scores the value of the new tile: two 8 tiles make a 16 and score 16 points.
 
 Press **Ctrl+Z** (**Cmd+Z** on macOS) to take back your last move. Only one move can be taken back at a time.
 
+The timer stops while the window is minimized.
+
 When you lose, you can start a new game or take back the last move. **Enter** starts the new game. After 2048, it keeps the game going.
 
-Use the menu to turn off the sound, start a new game or reset the high score.
+Use the menu to turn off the sound, start a new game, see your statistics or reset the high score. A game counts in the statistics once you start the next one. It is won if you reached 2048, even if you lost or abandoned it later.
 
 ### Saved data
 
-The high score (`high_score.json`), the game in progress (`game.json`) and the sound setting (`settings.json`) are saved outside the project folder:
+The high score (`high_score.json`), the game in progress (`game.json`), the statistics (`stats.json`) and the sound setting (`settings.json`) are saved outside the project folder:
 
 | System  | Folder                                      |
 | ------- | ------------------------------------------- |

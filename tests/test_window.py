@@ -24,6 +24,7 @@ import pathlib, paths
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
 paths.GAME_FILE = pathlib.Path(USER_DATA, "game.json")
 paths.SETTINGS_FILE = pathlib.Path(USER_DATA, "settings.json")
+paths.STATS_FILE = pathlib.Path(USER_DATA, "stats.json")
 import helpers, high_score, storage
 import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
@@ -70,6 +71,8 @@ def play(window, n=0):
     ui.ask_restart()
     assert dialogs == ["New game"] and ui.game.move_count == 0
     ui.ask_restart()  # There is nothing to lose yet
+    stats = storage.load_stats()  # Only the first game counts: the other had no move
+    assert (stats.games, stats.wins, stats.largest_tile) == (1, 1, 131072)
     ui.ask_reset_high_score()
     assert dialogs == ["New game", "Reset high score"]
     dialogs.clear()
@@ -96,6 +99,7 @@ def play(window, n=0):
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
     assert ui.game.score == score + 4
     assert ui.score_text.get().strip() == f"Score: {ui.game.score}"
+    assert ui.points_label["text"] == "+4" and ui.points_label.job
     assert view.job
     assert len(view.find_withtag("tile")) == 2
     wait_for(lambda: not view.job)
@@ -106,6 +110,7 @@ def play(window, n=0):
     # Each move is saved, and the last one can be taken back
     ui.undo()
     assert ui.game.board[0] == [0, 2, 0, 2] and ui.game.score == score
+    assert not ui.points_label.job and not ui.points_label.winfo_manager()
     assert ui.score_text.get().strip() == f"Score: {score}"
     assert len(view.find_withtag("tile")) == 2
     assert storage.load_game().board == ui.game.board
@@ -118,13 +123,35 @@ def play(window, n=0):
     assert ui.game.move_count == count + 2
     view.finish()
 
+    # The mouse also plays, by swiping the board
+    def swipe(x, y):
+        window.update()
+        view.event_generate("<ButtonPress-1>", x=100, y=100)
+        view.event_generate("<ButtonRelease-1>", x=100 + x, y=100 + y)
+        view.finish()
+
+    ui.game.board = [[0, 2, 0, 0]] + [[0] * 4 for _ in range(3)]
+    count = ui.game.move_count
+    swipe(5, 5)
+    assert ui.game.move_count == count
+    swipe(ui.tile_size, 5)
+    assert ui.game.move_count == count + 1 and ui.game.board[0][3] == 2
+
+    # The points of a merge disappear after a moment
+    ui.game.board = [[8, 8, 16, 16]] + [[0] * 4 for _ in range(3)]
+    press("Left")
+    assert ui.points_label["text"] == "+48"
+    window.update()
+    assert ui.points_label.winfo_ismapped()
+    wait_for(lambda: not ui.points_label.winfo_ismapped())
+
     # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues
     def click(label):
         window.update()  # Tk ignores clicks on buttons that are not shown yet
         screen.buttons[label].event_generate("<ButtonRelease-1>")
 
-    screen = ui.end_screen
+    screen = ui.overlay
     ui.game.board = [[1024, 1024, 0, 0]] + [[0] * 4 for _ in range(3)]
     count = ui.game.move_count
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
@@ -142,6 +169,13 @@ def play(window, n=0):
     assert ui.game.move_count == count + 2 and not screen.is_open()
     assert ui.game.largest_tile == 2048
 
+    # Each larger tile is a new win
+    ui.game.board = [[2048, 2048, 0, 0]] + [[0] * 4 for _ in range(3)]
+    press("Left")
+    assert screen.is_open() and screen.title == "4096!"
+    click("Keep playing")
+    assert not screen.is_open() and ui.playing
+
     # After a loss, the board stays visible and the timer stops
     # The new tile, a 2 or a 4, cannot merge with its neighbors
     lost_board = [
@@ -158,6 +192,17 @@ def play(window, n=0):
     for button in screen.buttons.values():  # The buttons fit in the window
         assert 0 <= button.winfo_x() <= size - button.winfo_width()
 
+    ui.on_hide(types.SimpleNamespace(widget=window))
+    ui.on_show(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is not None
+
+    # The statistics can be read without leaving a lost game
+    ui.show_statistics()
+    assert screen.title == "Statistics"
+    assert "Games played: 1\\nWon: 1 (100%)" in screen.details
+    click("Close")
+    assert screen.is_open() and screen.title == "You lost!"
+
     # The last move can be taken back, or a new game starts
     click("Undo last move")
     assert not screen.is_open() and ui.playing
@@ -167,10 +212,22 @@ def play(window, n=0):
     ui.on_key_press(types.SimpleNamespace(keysym="Return"))
     assert not screen.is_open() and ui.playing
     assert ui.game.move_count == 0
+    assert (ui.stats.games, ui.stats.wins, ui.stats.streak) == (2, 1, 0)
+    ui.show_statistics()
+    ui.on_key_press(types.SimpleNamespace(keysym="Return"))
+    assert not screen.is_open() and ui.playing and ui.game.paused_at is None
     ui.on_key_press(types.SimpleNamespace(keysym="Return"))  # Only for that screen
     press("Left")
     press("Right")
     assert ui.game.move_count > 0
+
+    # The timer stops when the window is minimized, not when a part of it is hidden
+    ui.on_hide(types.SimpleNamespace(widget=screen))
+    assert ui.game.paused_at is None
+    ui.on_hide(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is not None
+    ui.on_show(types.SimpleNamespace(widget=window))
+    assert ui.game.paused_at is None
 
     # A win on a full board is followed by a loss
     ui.game.board = [

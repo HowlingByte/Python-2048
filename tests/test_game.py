@@ -155,6 +155,20 @@ def test_undo_the_win(game):
     assert game.is_won() and game.win_announced
 
 
+def test_larger_tiles_are_new_wins(game):
+    """After 2048, each tile that is larger than the others can be announced."""
+    for value, new_win in [(512, False), (1024, True), (2048, True)]:
+        game.board = [[value, value, 0, 0]] + [[0] * 4 for _ in range(3)]
+        game.win_announced = game.is_won()
+        game.play("left")
+        assert (game.is_won() and not game.win_announced) is new_win
+
+    game.win_announced = True
+    game.board = [[4096, 1024, 1024, 0]] + [[0] * 4 for _ in range(3)]
+    game.play("left")  # A second 2048 is not
+    assert game.win_announced
+
+
 def test_pause(game, monkeypatch):
     """The pauses do not count in the time of the game."""
     start = game.start_time

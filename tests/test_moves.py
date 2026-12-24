@@ -57,6 +57,23 @@ def test_blocked_board(direction):
     assert board == before
 
 
+@pytest.mark.parametrize(
+    "x, y, expected",
+    [
+        (50, 10, "right"),
+        (-50, 10, "left"),
+        (10, 50, "down"),
+        (10, -50, "up"),
+        (30, 0, "right"),
+        (29, -29, None),  # Too short, for example a click
+        (0, 0, None),
+    ],
+)
+def test_swipe_direction(x, y, expected):
+    """A swipe goes in its main direction, if it is long enough."""
+    assert moves.swipe_direction(x, y, min_distance=30) == expected
+
+
 def test_slides():
     """A move tells where each tile comes from and where it goes."""
     board = [[0, 2, 2, 4]] + [[0] * 4 for _ in range(3)]

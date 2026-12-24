@@ -33,6 +33,16 @@ BLUE_BUTTON_ACTIVE = "#0095CA"  # Color of the 64 tile
 WHITE = "#FFFFFF"
 
 
+def mix_colors(start: str, end: str, amount: float) -> str:
+    """
+    Return a color between two others, such as "#4D4D4D".
+
+    The amount goes from 0, the start color, to 1, the end color.
+    """
+    channels = zip(bytes.fromhex(start[1:]), bytes.fromhex(end[1:]))
+    return "#" + bytes(round(a + (b - a) * amount) for a, b in channels).hex().upper()
+
+
 @lru_cache(maxsize=None)
 def open_tile(value: int) -> Image.Image:
     """Return the full size image of a tile, read from the disk only once."""

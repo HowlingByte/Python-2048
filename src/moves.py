@@ -84,3 +84,12 @@ def down(board: list[list[int]]) -> Move:
 
 
 DIRECTIONS = {"left": left, "right": right, "up": up, "down": down}
+
+
+def swipe_direction(x: float, y: float, min_distance: float) -> str | None:
+    """Return the direction of a swipe that ends at x, y from its start, if clear."""
+    if max(abs(x), abs(y)) < min_distance:
+        return None
+    if abs(x) > abs(y):
+        return "right" if x > 0 else "left"
+    return "down" if y > 0 else "up"

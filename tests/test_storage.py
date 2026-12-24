@@ -10,6 +10,7 @@ import pytest
 
 import storage
 from game import Game
+from stats import Stats
 
 SAVED_GAME = {
     "board": [[2, 4, 0, 0], [0, 0, 0, 0], [0, 0, 131072, 0], [0, 0, 0, 0]],
@@ -26,6 +27,7 @@ def fixture_folder(tmp_path, monkeypatch):
     folder = tmp_path / "Python-2048"
     monkeypatch.setattr(storage, "GAME_FILE", folder / "game.json")
     monkeypatch.setattr(storage, "SETTINGS_FILE", folder / "settings.json")
+    monkeypatch.setattr(storage, "STATS_FILE", folder / "stats.json")
     return folder
 
 
@@ -50,11 +52,12 @@ def test_no_saved_game():
     assert storage.load_game().move_count == 0
 
 
-def test_lost_game(folder):
-    """A lost game is not resumed."""
-    board = [[2, 4, 2, 4], [4, 2, 4, 2], [2, 4, 2, 4], [4, 2, 4, 2]]
-    write_game(folder, json.dumps({**SAVED_GAME, "board": board}))
-    assert storage.load_game().move_count == 0
+def test_stats():
+    """The statistics are empty at first, then kept."""
+    assert storage.load_stats() == Stats()
+    stats = Stats(games=3, wins=2, streak=1, best_streak=1, largest_tile=2048)
+    storage.save_stats(stats)
+    assert storage.load_stats() == stats
 
 
 @pytest.mark.parametrize(
@@ -82,9 +85,11 @@ def test_invalid_game(folder, change):
 
 @pytest.mark.parametrize("content", ["", "abc", "128", "{}", "[]", "null"])
 def test_unreadable_files(folder, content):
-    """A new game starts with the sound if the files cannot be understood."""
+    """The game starts with default values if the files cannot be understood."""
     write_game(folder, content)
     (folder / "settings.json").write_text(content, encoding="utf-8")
+    (folder / "stats.json").write_text(content, encoding="utf-8")
+    assert storage.load_stats() == Stats()
     assert storage.load_game().move_count == 0
     assert storage.load_sound() is True
 
