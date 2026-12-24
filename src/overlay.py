@@ -1,6 +1,6 @@
 """
-end_screen.py
-    Screen shown over the board when the game is won or lost.
+overlay.py
+    Screen shown over the board: end of the game and statistics.
     Author: Bryan-Sowanna Ing
 """
 
@@ -41,8 +41,8 @@ def dark_board_image(board_view: BoardView) -> ImageTk.PhotoImage:
     return ImageTk.PhotoImage(Image.blend(image, black, DARKNESS))
 
 
-class EndScreen(tkinter.Canvas):
-    """Result of the game with a few buttons, over the darkened board."""
+class Overlay(tkinter.Canvas):
+    """Title, text and a few buttons over the darkened board."""
 
     def __init__(self, board_view: BoardView):
         super().__init__(board_view.master, borderwidth=0, highlightthickness=0)
@@ -60,7 +60,7 @@ class EndScreen(tkinter.Canvas):
 
     def open(self, title: str, details: str, commands: dict) -> None:
         """
-        Show the result of the game, with a button for each command.
+        Show the texts, with a button for each command.
 
         The first button stands out, and the Enter key does the same.
         """

@@ -21,6 +21,7 @@ This started as a school project.
 * High score saved between games
 * Game saved after each move, so you can close the window and continue later
 * Undo for the last move, even if it lost the game
+* Statistics: games won, winning streak, largest tile and average time
 * Option to keep playing after reaching 2048, with a new goal each time: 4096, 8192...
 * Score shown on your Discord profile, if Discord is open
 
@@ -91,11 +92,11 @@ The timer stops while the window is minimized.
 
 When you lose, you can start a new game or take back the last move. **Enter** starts the new game. After 2048, it keeps the game going.
 
-Use the menu to turn off the sound, start a new game or reset the high score.
+Use the menu to turn off the sound, start a new game, see your statistics or reset the high score. A game counts in the statistics once you start the next one. It is won if you reached 2048, even if you lost or abandoned it later.
 
 ### Saved data
 
-The high score (`high_score.json`), the game in progress (`game.json`) and the sound setting (`settings.json`) are saved outside the project folder:
+The high score (`high_score.json`), the game in progress (`game.json`), the statistics (`stats.json`) and the sound setting (`settings.json`) are saved outside the project folder:
 
 | System  | Folder                                      |
 | ------- | ------------------------------------------- |

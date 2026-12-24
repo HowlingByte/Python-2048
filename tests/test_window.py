@@ -24,6 +24,7 @@ import pathlib, paths
 paths.HIGH_SCORE_FILE = pathlib.Path(USER_DATA, "high_score.json")
 paths.GAME_FILE = pathlib.Path(USER_DATA, "game.json")
 paths.SETTINGS_FILE = pathlib.Path(USER_DATA, "settings.json")
+paths.STATS_FILE = pathlib.Path(USER_DATA, "stats.json")
 import helpers, high_score, storage
 import pypresence
 from pypresence.exceptions import DiscordNotFound, PipeClosed
@@ -70,6 +71,8 @@ def play(window, n=0):
     ui.ask_restart()
     assert dialogs == ["New game"] and ui.game.move_count == 0
     ui.ask_restart()  # There is nothing to lose yet
+    stats = storage.load_stats()  # Only the first game counts: the other had no move
+    assert (stats.games, stats.wins, stats.largest_tile) == (1, 1, 131072)
     ui.ask_reset_high_score()
     assert dialogs == ["New game", "Reset high score"]
     dialogs.clear()
@@ -148,7 +151,7 @@ def play(window, n=0):
         window.update()  # Tk ignores clicks on buttons that are not shown yet
         screen.buttons[label].event_generate("<ButtonRelease-1>")
 
-    screen = ui.end_screen
+    screen = ui.overlay
     ui.game.board = [[1024, 1024, 0, 0]] + [[0] * 4 for _ in range(3)]
     count = ui.game.move_count
     ui.on_key_release(types.SimpleNamespace(keysym="Left"))
@@ -193,6 +196,13 @@ def play(window, n=0):
     ui.on_show(types.SimpleNamespace(widget=window))
     assert ui.game.paused_at is not None
 
+    # The statistics can be read without leaving a lost game
+    ui.show_statistics()
+    assert screen.title == "Statistics"
+    assert "Games played: 1\\nWon: 1 (100%)" in screen.details
+    click("Close")
+    assert screen.is_open() and screen.title == "You lost!"
+
     # The last move can be taken back, or a new game starts
     click("Undo last move")
     assert not screen.is_open() and ui.playing
@@ -202,6 +212,10 @@ def play(window, n=0):
     ui.on_key_press(types.SimpleNamespace(keysym="Return"))
     assert not screen.is_open() and ui.playing
     assert ui.game.move_count == 0
+    assert (ui.stats.games, ui.stats.wins, ui.stats.streak) == (2, 1, 0)
+    ui.show_statistics()
+    ui.on_key_press(types.SimpleNamespace(keysym="Return"))
+    assert not screen.is_open() and ui.playing and ui.game.paused_at is None
     ui.on_key_press(types.SimpleNamespace(keysym="Return"))  # Only for that screen
     press("Left")
     press("Right")

@@ -1,14 +1,16 @@
 """
 storage.py
-    Load and save the game in progress and the settings.
+    Load and save the game in progress, the settings and the statistics.
     Author: Bryan-Sowanna Ing
 """
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 from game import Game
-from paths import GAME_FILE, SETTINGS_FILE
+from paths import GAME_FILE, SETTINGS_FILE, STATS_FILE
+from stats import Stats
 
 
 def write_json(file: Path, data: dict) -> None:
@@ -28,12 +30,11 @@ def write_json(file: Path, data: dict) -> None:
 
 
 def load_game() -> Game:
-    """Return the saved game, or a new one if it is missing, invalid or lost."""
+    """Return the saved game, or a new one if it is missing or invalid."""
     try:
-        game = Game.from_dict(json.loads(GAME_FILE.read_text(encoding="utf-8")))
+        return Game.from_dict(json.loads(GAME_FILE.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError, TypeError):
         return Game()
-    return Game() if game.is_lost() else game
 
 
 def save_game(game: Game) -> None:
@@ -53,3 +54,16 @@ def load_sound() -> bool:
 def save_sound(enabled: bool) -> None:
     """Save whether the player wants the sound."""
     write_json(SETTINGS_FILE, {"sound": enabled})
+
+
+def load_stats() -> Stats:
+    """Return the saved statistics, or empty ones if they are missing or invalid."""
+    try:
+        return Stats.from_dict(json.loads(STATS_FILE.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError, TypeError):
+        return Stats()
+
+
+def save_stats(stats: Stats) -> None:
+    """Save the statistics."""
+    write_json(STATS_FILE, asdict(stats))

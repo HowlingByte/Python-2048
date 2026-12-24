@@ -15,7 +15,6 @@ import high_score
 import storage
 from board_view import BoardView
 from discord_status import DiscordStatus
-from end_screen import EndScreen
 from game import WINNING_TILE
 from helpers import (
     GRAY1,
@@ -33,6 +32,7 @@ from helpers import (
 )
 from menu import create_menu
 from moves import SIZE, swipe_direction
+from overlay import Overlay
 from paths import AUDIO
 from points_label import PointsLabel
 
@@ -45,6 +45,11 @@ MIN_TILE_SIZE = 75
 MIN_SWIPE = 0.3  # Shortest swipe that plays a move, compared to the size of a tile
 
 
+def format_time(seconds: int) -> str:
+    """Return a time in minutes and seconds, such as "02:05"."""
+    return f"{seconds // 60:02}:{seconds % 60:02}"
+
+
 class GameWindow:
     """Main window of the game."""
 
@@ -52,8 +57,9 @@ class GameWindow:
         self.tile_size = DEFAULT_TILE_SIZE
         self.game = storage.load_game()
         self.high_score = high_score.load()
+        self.stats = storage.load_stats()
         self.discord = DiscordStatus()
-        self.playing = True  # False from the last move until the end screen is closed
+        self.playing = True  # False from the last move until the overlay is closed
         self.resize_job = None  # Pending update of the tile size
         self.swipe_start = None  # Position of the mouse when its button was pressed
 
@@ -73,6 +79,8 @@ class GameWindow:
         self._bind_events()
 
         self.refresh()
+        if self.game.is_lost():  # The game was closed before starting a new one
+            self.restart()
         if self.high_score == 0:
             # Create the file at the first start: check_executable.py waits for it
             high_score.save(0)
@@ -94,6 +102,7 @@ class GameWindow:
             label=f"Undo ({'Cmd' if MACOS else 'Ctrl'}+Z)", command=self.undo
         )
         self.dropdown_menu.add_command(label="New game", command=self.ask_restart)
+        self.dropdown_menu.add_command(label="Statistics", command=self.show_statistics)
         self.dropdown_menu.add_command(
             label="Reset high score", command=self.ask_reset_high_score
         )
@@ -139,7 +148,7 @@ class GameWindow:
             self.window, self.game.board, self.tile_size, background=GRAY2
         )
         self.board_view.grid(row=BOARD_ROW)
-        self.end_screen = EndScreen(self.board_view)
+        self.overlay = Overlay(self.board_view)
 
     def _set_initial_size(self) -> None:
         """Give the window its default size, or a smaller one on a small screen."""
@@ -186,7 +195,7 @@ class GameWindow:
             label.configure(bg=background, fg=text)
         self.window.configure(bg=background)
         self.board_view.set_background(background)
-        self.end_screen.draw()
+        self.overlay.draw()
 
     # Display
 
@@ -205,8 +214,7 @@ class GameWindow:
 
     def refresh_timer(self) -> None:
         """Update the timer label."""
-        minutes, seconds = divmod(self.game.elapsed_seconds, 60)
-        self.timer_text.set(f"  Time: {minutes:02}:{seconds:02}")
+        self.timer_text.set(f"  Time: {format_time(self.game.elapsed_seconds)}")
 
     def update_timer(self) -> None:
         """Update the timer and the Discord status, every second."""
@@ -245,7 +253,7 @@ class GameWindow:
         if tile_size != self.tile_size:
             self.tile_size = tile_size
             self.board_view.set_tile_size(tile_size)
-            self.end_screen.draw()
+            self.overlay.draw()
 
     # Sound
 
@@ -288,13 +296,13 @@ class GameWindow:
 
     def on_show(self, event) -> None:
         """Start the timer again when the window is back, unless the game is over."""
-        if event.widget is self.window and not self.end_screen.is_open():
+        if event.widget is self.window and not self.overlay.is_open():
             self.game.resume()
 
     def on_key_press(self, event) -> None:
-        """Use the main button of the end screen with the Enter key."""
+        """Use the main button of the overlay with the Enter key."""
         if event.keysym in ("Return", "KP_Enter"):
-            self.end_screen.run_main_command()
+            self.overlay.run_main_command()
 
     def on_key_release(self, event) -> None:
         """Play the move matching the released key."""
@@ -318,7 +326,7 @@ class GameWindow:
             self.play(direction)
 
     def play(self, direction: str) -> None:
-        """Play a move, unless the game waits for the end screen to be closed."""
+        """Play a move, unless the game waits for the overlay to be closed."""
         if not self.playing:
             return
         self.board_view.finish()  # Do not wait for the previous move
@@ -331,7 +339,7 @@ class GameWindow:
         if move.merged_cells:
             self.points_label.show(self.game.score - score)
 
-        # After the last move, ignore the keys until the end screen is closed
+        # After the last move, ignore the keys until the overlay is closed
         self.playing = not (self.game.is_lost() or self.is_new_win())
         self.board_view.animate(move, self.game.board, self.end_move)
 
@@ -340,43 +348,53 @@ class GameWindow:
         return self.game.is_won() and not self.game.win_announced
 
     def end_move(self) -> None:
-        """Show the end screen if the last move won or lost the game."""
+        """Show the result if the last move won or lost the game."""
         if self.is_new_win():
             self.game.win_announced = True
             self.play_sound("win.mp3")
             commands = {"Keep playing": self.keep_playing, "New game": self.restart}
             tile = self.game.largest_tile
             title = "You won!" if tile == WINNING_TILE else f"{tile}!"
-            self.show_end_screen(title, commands)
+            self.show_overlay(title, self.result(), commands)
         elif self.game.is_lost():
             self.play_sound("lose.mp3")
-            commands = {"New game": self.restart, "Undo last move": self.undo}
-            self.show_end_screen("You lost!", commands)
+            self.show_loss()
         else:
             self.playing = True
 
-    def show_end_screen(self, title: str, commands: dict) -> None:
-        """Stop the timer and show the result of the game over the board."""
-        self.playing = False
-        self.game.pause()
+    def show_loss(self) -> None:
+        """Tell the player that the game is lost."""
+        commands = {"New game": self.restart, "Undo last move": self.undo}
+        self.show_overlay("You lost!", self.result(), commands)
+
+    def result(self) -> str:
+        """Return the move count, the score and the time of the game."""
         self.refresh_timer()
         texts = (self.move_count_text, self.score_text, self.timer_text)
-        details = "\n".join(text.get().strip() for text in texts)
-        self.end_screen.open(title, details, commands)
+        return "\n".join(text.get().strip() for text in texts)
 
-    def close_end_screen(self) -> None:
+    def show_overlay(self, title: str, details: str, commands: dict) -> None:
+        """Stop the game and show texts and buttons over the board."""
+        self.playing = False
+        self.game.pause()
+        self.overlay.open(title, details, commands)
+
+    def close_overlay(self) -> None:
         """Show the board again and let the player move."""
-        self.end_screen.close()
+        self.overlay.close()
         self.game.resume()
         self.playing = True
 
     # Actions
 
     def restart(self) -> None:
-        """Start a new game."""
+        """Start a new game, after adding the current one to the statistics."""
+        if self.game.move_count > 0:
+            self.stats.add_game(self.game)
+            storage.save_stats(self.stats)
         self.game.restart()
         self.points_label.hide()
-        self.close_end_screen()
+        self.close_overlay()
         self.board_view.show(self.game.board)
         self.refresh()
 
@@ -389,16 +407,36 @@ class GameWindow:
         ):
             self.restart()
 
+    def show_statistics(self) -> None:
+        """Show the statistics of the finished games."""
+        self.board_view.finish()
+        stats = self.stats
+        lines = (
+            f"Games played: {stats.games}",
+            f"Won: {stats.wins} ({stats.win_percentage}%)",
+            f"Winning streak: {stats.streak} (best: {stats.best_streak})",
+            f"Largest tile: {max(stats.largest_tile, self.game.largest_tile)}",
+            f"Average time: {format_time(stats.average_seconds)}",
+        )
+        commands = {"Close": self.close_statistics}
+        self.show_overlay("Statistics", "\n".join(lines), commands)
+
+    def close_statistics(self) -> None:
+        """Go back to the game, which can already be lost."""
+        self.close_overlay()
+        if self.game.is_lost():
+            self.show_loss()
+
     def keep_playing(self) -> None:
         """Continue the game after a win, unless no move is possible."""
-        self.close_end_screen()
+        self.close_overlay()
         self.end_move()
 
     def undo(self) -> None:
         """Take back the last move, even if it ended the game."""
         if self.game.undo():
             self.points_label.hide()
-            self.close_end_screen()
+            self.close_overlay()
             self.board_view.show(self.game.board)  # Also drops the animation
             self.refresh()
 
