@@ -141,9 +141,8 @@ def play(window, n=0):
     ui.game.board = [[8, 8, 16, 16]] + [[0] * 4 for _ in range(3)]
     press("Left")
     assert ui.points_label["text"] == "+48"
-    window.update()
-    assert ui.points_label.winfo_ismapped()
-    wait_for(lambda: not ui.points_label.winfo_ismapped())
+    assert ui.points_label.winfo_manager()  # Before an update, which can last longer
+    wait_for(lambda: not ui.points_label.winfo_manager())
 
     # The keys are ignored while the last move is animated
     # The win is announced once, and the game continues
