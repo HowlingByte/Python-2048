@@ -1,15 +1,16 @@
 name: Tests
 
+# Only main and the pull requests: testing every branch as well would run
+# everything twice for a pull request. The release workflow tests the tags.
 on:
   push:
-    branches: ["**"]  # Not the tags: the release workflow runs the tests too
-  pull_request:
     branches: ["main"]
+  pull_request:
 
 permissions:
   contents: read
 
-# A new push cancels the tests of the previous one on the same branch
+# A new push cancels the tests of the previous one on the same pull request or on main
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
