@@ -32,7 +32,9 @@ jobs:
 
   tests:
     name: ${{ matrix.os }}, Python ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}-latest
+    # GitHub often has no free Mac with an Apple chip, and cancels the job after
+    # 15 minutes. The release workflow still tests and builds the game on one.
+    runs-on: ${{ matrix.os == 'macos' && 'macos-26-intel' || format('{0}-latest', matrix.os) }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
