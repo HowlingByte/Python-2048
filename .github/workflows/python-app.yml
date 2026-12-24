@@ -40,8 +40,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows, ubuntu, macos]
-        # 3.10 installs pygame, 3.14 installs pygame-ce
+        # 3.10 and 3.11 install pygame, 3.14 installs pygame-ce
         python-version: ["3.10", "3.14"]
+        # Tkinter cannot open a window with the Python 3.10 of the Intel Macs
+        exclude:
+          - os: macos
+            python-version: "3.10"
+        include:
+          - os: macos
+            python-version: "3.11"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
