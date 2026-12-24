@@ -20,7 +20,7 @@ This started as a school project.
 * High score saved between games
 * Game saved after each move, so you can close the window and continue later
 * Undo for the last move, even if it lost the game
-* Option to keep playing after reaching 2048
+* Option to keep playing after reaching 2048, with a new goal each time: 4096, 8192...
 * Score shown on your Discord profile, if Discord is open
 
 ## 📥 Download

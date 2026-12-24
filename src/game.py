@@ -55,12 +55,15 @@ class Game:
         previous = (
             copy.deepcopy(self.board), self.score, self.move_count, self.win_announced
         )
+        largest_tile = self.largest_tile
         move = moves.DIRECTIONS[direction](self.board)
         if move.moved:
             self.previous = previous
             self.score += sum(self.board[row][col] for row, col in move.merged_cells)
             move.new_cell = self.add_tile()
             self.move_count += 1
+        if self.largest_tile > largest_tile:
+            self.win_announced = False  # After 2048, each larger tile is a new win
         return move
 
     def undo(self) -> bool:

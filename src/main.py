@@ -16,6 +16,7 @@ import storage
 from board_view import BoardView
 from discord_status import DiscordStatus
 from end_screen import EndScreen
+from game import WINNING_TILE
 from helpers import (
     GRAY1,
     GRAY2,
@@ -303,7 +304,9 @@ class GameWindow:
             self.game.win_announced = True
             self.play_sound("win.mp3")
             commands = {"Keep playing": self.keep_playing, "New game": self.restart}
-            self.show_end_screen("You won!", commands)
+            tile = self.game.largest_tile
+            title = "You won!" if tile == WINNING_TILE else f"{tile}!"
+            self.show_end_screen(title, commands)
         elif self.game.is_lost():
             self.play_sound("lose.mp3")
             commands = {"New game": self.restart, "Undo last move": self.undo}

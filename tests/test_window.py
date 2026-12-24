@@ -142,6 +142,13 @@ def play(window, n=0):
     assert ui.game.move_count == count + 2 and not screen.is_open()
     assert ui.game.largest_tile == 2048
 
+    # Each larger tile is a new win
+    ui.game.board = [[2048, 2048, 0, 0]] + [[0] * 4 for _ in range(3)]
+    press("Left")
+    assert screen.is_open() and screen.title == "4096!"
+    click("Keep playing")
+    assert not screen.is_open() and ui.playing
+
     # After a loss, the board stays visible and the timer stops
     # The new tile, a 2 or a 4, cannot merge with its neighbors
     lost_board = [
