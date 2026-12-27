@@ -1,0 +1,47 @@
+[project]
+site_name = "Python-2048"
+site_description = "Documentation for the 2048 desktop game written in Python"
+site_author = "Bryan-Sowanna Ing"
+copyright = "&copy; 2026 HowlingByte"
+site_url = "https://howlingbyte.github.io/Python-2048/"
+repo_url = "https://github.com/HowlingByte/Python-2048"
+repo_name = "HowlingByte/Python-2048"
+docs_dir = "docs"
+site_dir = "site"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Get started" = "get-started.md" },
+  { "How to play" = "playing.md" },
+  { "Saved data" = "saved-data.md" },
+  { "Contributing" = "contributing.md" },
+]
+
+[project.theme]
+variant = "modern"
+language = "en"
+features = [
+  "navigation.instant",
+  "navigation.instant.progress",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.sections",
+  "navigation.path",
+  "navigation.top",
+  "search.highlight",
+  "content.code.copy",
+  "content.action.edit",
+  "content.action.view",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"

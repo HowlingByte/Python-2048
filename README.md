@@ -7,6 +7,8 @@
 
 The 2048 puzzle game for your desktop, written in Python. Slide the tiles, merge the ones with the same number, and try to reach **2048**.
 
+The complete documentation is available on the [Python-2048 website](https://howlingbyte.github.io/Python-2048/).
+
 <p align="center">
   <img src="docs/demo.gif" alt="A game of 2048: the tiles slide and merge until they reach 2048" width="360">
 </p>
