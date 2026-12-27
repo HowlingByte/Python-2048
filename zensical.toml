@@ -20,6 +20,7 @@ nav = [
 [project.theme]
 variant = "modern"
 language = "en"
+logo = "images/2048_logo.png"
 features = [
   "navigation.instant",
   "navigation.instant.progress",

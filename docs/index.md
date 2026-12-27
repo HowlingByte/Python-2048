@@ -5,6 +5,10 @@ description: Play 2048 on Windows, Linux and macOS.
 
 # Python-2048
 
+<p align="center">
+  <img src="images/2048_logo.png" alt="Python-2048 logo" width="150">
+</p>
+
 The 2048 puzzle game for your desktop, written in Python. Slide the tiles, merge the ones with the same number, and try to reach **2048**.
 
 <p align="center">
